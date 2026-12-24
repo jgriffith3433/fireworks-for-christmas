@@ -1,7 +1,5 @@
 # Fireworks for Christmas
 
-A song everybody is sick of turns the whole world into the same happy idiot for two minutes.
-
 **Watch it:** https://jgriffith3433.github.io/fireworks-for-christmas/
 
 A music film to the song "Christmas Lights". We are the firework; the stars are the people looking up. The film is rendered frame by frame in Blender by GitHub Actions and plays as a video. There is no sound except the song.
