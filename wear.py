@@ -74,6 +74,24 @@ def hide(a,keep,P):
         if not all(keep[v.index] for v in f.verts):
             for v in f.verts:core[v.index]=False
     bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.material_index==0 and all(core[v.index] for v in f.verts)],context='FACES');bm.to_mesh(a.me.data);bm.free()
+def wet_eyes(a):
+    """a thin shell of water over each eye, so that eyes catch the light"""
+    P,W=weights(a.me);m=bpy.data.materials.get('cornea')
+    if not m:
+        g=E.G('cornea');t=g.n('BsdfTransparent');b=g.n('BsdfAnisotropic');b.inputs['Roughness'].default_value=.03;f=g.n('Fresnel',i_IOR=1.42);x=g.n('MixShader');g.set(x.inputs[0],g.math('MULTIPLY',f.outputs[0],1.6,clamp=True));g.t.links.new(t.outputs[0],x.inputs[1]);g.t.links.new(b.outputs[0],x.inputs[2]);m=g.surf(x.outputs[0])
+    for s in 'LR':
+        k=s+'Eye'
+        if k not in W:continue
+        Q=P[W[k]>.6]
+        if len(Q)<8:continue
+        A=np.c_[2*Q,np.ones(len(Q))];b,*_=np.linalg.lstsq(A,(Q**2).sum(1),rcond=None);c=b[:3];r=math.sqrt(max(1e-6,b[3]+c@c))
+        if not .6<r<2.2:continue
+        V=[];F=[];n=20;H=9
+        for i in range(H+1):
+            for j in range(n):t=i/H*1.05;p=j/n*math.tau;bulge=1.012+.030*math.exp(-(t/.42)**2);V.append((c[0]+r*bulge*math.sin(t)*math.cos(p),c[1]-r*bulge*math.cos(t),c[2]+r*bulge*math.sin(t)*math.sin(p)))
+        for i in range(H):
+            for j in range(n):F.append((i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j))
+        o=attach(a,'eye'+s,V,F,m,k);o.visible_shadow=False
 def headmap(a,pad=.8,nu=40,nv=14,lo=-.15):
     """how far the head and hair reach in every direction"""
     P,W=weights(a.me);h=W['Head']+sum(w for k,w in W.items() if any(q in k for q in('Eye','Brow','Nose','Cheek')));Q=P[h>.45];e=(spot(a,'LEye')+spot(a,'REye'))/2;top=Q[:,2].max();c=np.array([0.,Q[Q[:,2]>e[2]][:,1].mean(),e[2]+2.2]);D=Q-c;R=np.linalg.norm(D,axis=1);U=D/R[:,None];M=np.zeros((nv+1,nu))

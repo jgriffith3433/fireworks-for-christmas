@@ -389,11 +389,12 @@ def face(s):
     Z.park(back=True,extra=False,moon=260);t0=bar(31);t1=bar(32);tg=target((2.2,46,24))
     g=A.Actor('girl',(3.35,2.78,0),D_(184),'f_idle_neutral_02',3.,own=True,smooth=True);hires(g);g.look(tg,.3,.55);g.faces=lambda t:(lambda u:dict(wide=.35+.35*u,open=.12+.30*ease(u*1.6),smile=.10+.55*ease((u-.35)/.6),brow=.35+.25*u,blink=0,squint=0))((t-t0)/(t1-t0))
     crowd([('Female_Adult_14',1.5,.6,176,'w'),('Male_Adult_12',2.0,.2,186,'w'),('Male_Adult_08',5.3,.9,180,'w'),('Female_Adult_04',5.9,.6,172,'w')],tg)
-    s.sky=Sky([GOLD(bar(29))],power=7.5e6,cardgain=26,gain=3.);k=area((2.6,6.4,3.4),(3.35,2.7,1.35),46,(1,.60,.24),1.2);k2=area((5.2,1.6,2.4),(3.35,2.8,1.35),10,(.45,.60,1.),.6);ey=E.mesh_obj('eyelight',[(-1.2,0,-1.2),(1.2,0,-1.2),(1.2,0,1.2),(-1.2,0,1.2)],[(0,1,2,3)],P.shown('eyefire',starburst(),18.));ey.location=(3.0,6.6,3.9);ey.rotation_euler=(D_(25),0,0);ey.visible_camera=False;ey.visible_diffuse=False;ey.visible_shadow=False
-    s.every.append(lambda w,t:setattr(k.data,'energy',46+7*math.sin(t*31)*math.sin(t*13)));s.light=(.30,.18,.08);s.expo=1.35;s.warm=.03;s.snow=dict(n=5200,box=9.);hz=1.40
-    s.cam=lambda t:(lambda u:dict(loc=V((3.05+.05*u,4.02-.16*u,1.36))+shake(t,.0025),at=(3.36,2.80,1.355),lens=72,focus=(3.34,2.90,1.37),stop=2.0))((t-t0)/(t1-t0))
+    s.sky=Sky([GOLD(bar(29))],power=7.5e6,cardgain=26,gain=3.);k=area((1.0,5.2,3.0),(3.35,2.7,1.35),58,(1,.58,.22),.8);k2=area((5.4,2.2,2.2),(3.35,2.8,1.35),16,(.40,.55,1.),.6);ey=E.mesh_obj('eyelight',[(-1.2,0,-1.2),(1.2,0,-1.2),(1.2,0,1.2),(-1.2,0,1.2)],[(0,1,2,3)],P.shown('eyefire',starburst(),18.));ey.location=(2.6,6.0,3.6);ey.rotation_euler=(D_(28),0,D_(8));ey.visible_camera=False;ey.visible_diffuse=False;ey.visible_shadow=False
+    s.every.append(lambda w,t:setattr(k.data,'energy',58+9*math.sin(t*31)*math.sin(t*13)));s.light=(.30,.18,.08);s.expo=1.35;s.warm=.03;s.snow=dict(n=5200,box=9.);hz=1.40
+    s.cam=lambda t:(lambda u:dict(loc=V((3.05+.05*u,4.02-.16*u,1.36))+shake(t,.0025),at=(3.36,2.80,1.355),lens=72,focus=(3.34,2.90,1.37),stop=3.2))((t-t0)/(t1-t0))
 def hires(a):
     """the big pictures for the ones we look at closely"""
+    X.wet_eyes(a)
     for m in a.me.data.materials:
         if not m or not m.node_tree:continue
         for n in m.node_tree.nodes:
@@ -1000,11 +1001,11 @@ def curtain2(s):
     Z.room(x0-1.3,x1+1.5,z0-.95,z1+.5,.32,3.6,(.24,.25,.22),12,(.55,.66,1.),(-2.2,2.6,9.6))
     a=A.Actor('man',(-1.0,.86,z0-.52),0,'m_idle_neutral_02',1.,own=True,smooth=True);hires(a)
     def act(t):o_=op(b_(t));x=.10+.44*o_;q=1-ease((b_(t)-2.2)/1.);return dict(chest=(0,0,5-7*o_),head=(4*math.sin(t*1.1)*(1-q),0,9-13*o_),L=dict(at=('r',mix(.24,x,q),mix(.10,.36,q),mix(.86,1.36,q)),el=(1,-.3,-.6),fist=.8*q+.2),R=dict(at=('r',mix(.24,x,q),mix(.10,.36,q),mix(.86,1.36,q)),el=(1,-.3,-.6),fist=.8*q+.2))
-    arms_only(a,act);a.faces=lambda t:(lambda b:dict(blink=max(.18-.14*op(b),max(0,1-abs(b-1.95)/.16)*.95),frown=.35*(1-op(b)),smile=1.*ease((b-2.0)/1.3),open=.10*op(b)*(1-ease((b-2.2)/.8))+.07*ease((b-2.7)/.9),wide=.45*op(b)*(1-ease((b-2.4)/1.)),brow=.7*op(b),squint=.12+.28*ease((b-2.6)/1.),cheek=.5*ease((b-2.4)/1.)))(b_(t))
+    arms_only(a,act);a.faces=lambda t:(lambda b:dict(blink=max(.18-.14*op(b),max(0,1-abs(b-1.95)/.16)*.95),frown=.35*(1-op(b)),smile=1.65*ease((b-1.9)/1.3),open=.10*op(b)*(1-ease((b-2.2)/.8))+.07*ease((b-2.7)/.9),wide=.45*op(b)*(1-ease((b-2.4)/1.)),brow=.7*op(b),squint=.12+.34*ease((b-2.4)/1.),cheek=.9*ease((b-2.2)/1.)))(b_(t))
     cu=P.M('hiscurtain',(.20,.055,.05),.9,sheen=.4);C=[Z.curtain(0,.46,z0-.1,z1+.12,.62,cu,6) for _ in range(2)]
     for sg,c in zip((-1,1),C):s.every.append((c,lambda w,sg=sg:((-1.0+sg*(.32+.30*op(b_(w))),.46+.01*math.sin(w*3),z0-.1),(0,0,0),(1.04-.62*op(b_(w)),1+.8*op(b_(w)),1.))))
     g1=area((-2.6,-3.6,11.4),(-1.0,.7,9.85),0,(1,.56,.20),1.6);g2=area((.9,-3.0,10.8),(-1,.7,9.8),0,(1,.40,.22),1.);s.every.append(lambda w,t:[setattr(g1.data,'energy',(420+330*math.exp(-2.6*(b_(t)%2)))*(1.+.10*math.sin(t*37)*math.sin(t*11))),setattr(g2.data,'energy',240*math.exp(-2.6*((b_(t)+1)%2)))])
-    s.hazeon=False;s.lamps=[];s.expo=1.35;s.warm=.03;s.light=(.35,.22,.10);s.snow=dict(n=4200,box=16.,ground=-50);s.cam=lambda t:(lambda u:dict(loc=V((-1.12+.10*u,-1.85+.75*ease(u),9.92))+shake(t,.003),at=(-1.0,.5,9.80+.03*u),lens=40,focus=(-1,mix(.40,.72,op(b_(t))),9.85),stop=2.2))((t-t0)/(t1-t0))
+    s.hazeon=False;s.lamps=[];s.expo=1.35;s.warm=.03;s.light=(.35,.22,.10);s.snow=dict(n=4200,box=16.,ground=-50);s.cam=lambda t:(lambda u:dict(loc=V((-1.12+.10*u,-1.85+.75*ease(u),9.92))+shake(t,.003),at=(-1.0,.5,9.80+.045*u),lens=40+24*ease(u*1.05-.05),focus=(-1,mix(.40,.72,op(b_(t))),9.85),stop=2.2))((t-t0)/(t1-t0))
 def sling(s):
     """presents, by air"""
     t0=bar(59);t1=bar(61);b_=lambda t:beat(t)-B(59);tr=t0+7.1*BEAT;s.clock=lambda t:t0+(t-t0)*.42 if t<tr else t0+(tr-t0)*.42+(t-tr)*.75
@@ -1194,7 +1195,7 @@ def warm(s):
     # the coat starts behind her, wide open, and closes
     me=y.data;n=len(me.vertices);P0=np.empty(n*3,np.float32);me.vertices.foreach_get('co',P0);P0=P0.reshape(-1,3).copy();cy=P0[:,1].mean();fr=np.clip((-P0[:,1]+cy+2)/8,0,1);sd=np.sign(P0[:,0]+1e-6)
     def wrap(w,t):q=1-k(b_(t));p=P0.copy();p[:,0]+=q*(sd*(4.+20*fr)*(np.abs(P0[:,0])<24)+P0[:,0]*.25);p[:,1]+=q*(9+22*fr);p[:,2]-=q*(5+5*fr);me.vertices.foreach_set('co',p.ravel());me.update()
-    s.every.append(wrap);m=A.Actor('mom',(3.40,2.18,0),D_(181),'f_idle_neutral_02',2.,own=True,smooth=True);X.winter(m,4);sh_=1.02;D.Act(m,lambda t:(lambda q,l:dict(hips=(0,.02+.05*q,.10+.05*q,0,0,12+4*q),chest=(0,0,10),head=(-6*l,9*l,14),L=dict(at=('r',mix(.44,.17,q),mix(.46,.52,q),mix(1.10,1.12,q)),el=(1,-.2,-.4),fist=.35,roll=30),R=dict(at=('r',mix(.44,.17,q),mix(.46,.52,q),mix(1.10,1.12,q)),el=(1,-.2,-.4),fist=.35,roll=30)))(k(b_(t)),lean(b_(t))));m.faces=lambda t:dict(blink=.45+.4*lean(b_(t)),smile=.35+.4*lean(b_(t)),squint=.2)
+    s.every.append(wrap);m=A.Actor('mom',(3.07,2.30,0),D_(178),'f_idle_neutral_02',2.,own=True,smooth=True);X.winter(m,4);sh_=1.02;D.Act(m,lambda t:(lambda q,l:dict(hips=(-.03*q,.03+.07*q,.13+.07*q,0,-3*q,14+5*q),chest=(-8*q,-6*q,12),head=(-6*l,-9*q-5*l,8-3*l),L=dict(at=('r',mix(.30,-.10,q),mix(.46,.50,q),mix(1.10,1.14,q)),el=(.7,-.1,-.5),fist=.3,roll=30),R=dict(at=('r',mix(.70,.45,q),mix(.40,.40,q),mix(1.12,1.18,q)),el=(1,-.2,-.4),fist=.3,roll=30)))(k(b_(t)),lean(b_(t))));m.faces=lambda t:dict(blink=.45+.4*lean(b_(t)),smile=.35+.4*lean(b_(t)),squint=.2)
     key=area((2.2,5.6,2.6),(3.35,2.7,1.25),40,(1,.64,.34),1.1);area((5.4,2.0,2.2),(3.35,2.8,1.3),12,(.45,.60,1.),.6);s.light=(.14,.10,.07);s.expo=1.45;s.warm=lambda t:-.01+.04*k(b_(t));s.snow=dict(n=5200,box=9.);s.every.append(lambda w,t:setattr(key.data,'energy',mix(34,72,k(b_(t)))))
     s.cam=lambda t:(lambda u:dict(loc=V((3.02+.10*u,4.72-.10*u,1.40))+shake(t,.0025),at=(3.36,2.72,1.31),lens=54,focus=(3.34,2.92,1.32),stop=2.0))((t-t0)/(t1-t0))
 def chair(s):
@@ -1247,13 +1248,13 @@ def sky(s):
 def sky2(s):
     """like he forgot how it goes"""
     t0=bar(74.25);t1=bar(75);b_=lambda t:beat(t)-B(74.25);Z.park(back=True,extra=False,moon=200);tg=target((0,60,42),'up');keep=('man','granny','dad','mom','girl','cop','teen');global LINE;L0=LINE;LINE=[q for q in LINE if q[0] in keep];o=line(s,None);LINE=L0;m,g,d=o['man'],o['granny'],o['dad'];hires(m);hires(g)
-    laugh=lambda t:.5+.5*math.sin(t*19);arms_only(m,lambda t:dict(hips=(0,0,0,0,0,0),chest=(3*math.sin(t*2),0,-5+3*laugh(t)),head=(6*math.sin(t*2.3)-22,3*math.sin(t*3),-9+3*laugh(t)),L=dict(at=('r',.16,.36,.74),el=(1,-.2,-.4),fist=.4),R=dict(at=('r',.20,.38,.70),el=(1,-.2,-.4),fist=.4)));m.faces=lambda t:dict(smile=1.,open=.22+.10*laugh(t),squint=.40,cheek=.6,blink=.10+.1*laugh(t),brow=.5)
-    g.where=(.80,.30,0);g.yaw=D_(190);arms_only(g,lambda t:dict(hips=(0,0,.22,0,0,16),chest=(16,-8,16),head=(4,8,-20),R=dict(at=('r',.40,.24,1.02),el=(.6,-.3,-.5),fist=.4),L=dict(at=('r',.22,.12,.86),el=(1,-.4,-.4),fist=.4)));g.faces=lambda t:dict(smile=1.,open=.45,squint=.35,brow=.5,blink=.05);d.where=(-.46,.32,0);arms_only(d,lambda t:dict(chest=(-6,3,-2),head=(-14,0,-10),L=dict(at=('r',.24,.08,.86),el=(1,-.4,-.4),fist=.4),R=dict(at=('r',.24,.08,.86),el=(1,-.4,-.4),fist=.4)));d.faces=lambda t:dict(smile=.9,open=.3,brow=.5,blink=.06,squint=.2)
+    laugh=lambda t:.5+.5*math.sin(t*19);arms_only(m,lambda t:dict(hips=(0,0,0,0,0,0),chest=(3*math.sin(t*2),0,-5+3*laugh(t)),head=(6*math.sin(t*2.3)-22,3*math.sin(t*3),-9+3*laugh(t)),L=dict(at=('r',.16,.36,.74),el=(1,-.2,-.4),fist=.4),R=dict(at=('r',.20,.38,.70),el=(1,-.2,-.4),fist=.4)));m.faces=lambda t:dict(smile=1.5,open=.22+.10*laugh(t),squint=.40,cheek=.6,blink=.10+.1*laugh(t),brow=.5)
+    g.where=(.74,.24,0);g.yaw=D_(186);g.play=[(0.,'f_idle_breathe_01',1.,1.)];D.Act(g,lambda t:dict(fL=(.18,.10,0,10,0),fR=(-.20,-.12,0,-14,20),hips=(-.06,.02,.30,0,-8,20+2*laugh(t)),chest=(10,-10,8),head=(4,-6,-34+3*laugh(t)),R=dict(at=('r',.40,.24,1.02),el=(.6,-.3,-.5),fist=.4),L=dict(at=('r',.22,.12,.86),el=(1,-.4,-.4),fist=.4)));g.faces=lambda t:dict(smile=1.,open=.45,squint=.35,brow=.5,blink=.05);d.where=(-.40,.16,0);D.Act(d,lambda t:dict(fL=(.20,.12,0,14,0),fR=(-.20,-.10,0,-14,18),hips=(.05,.02,.24,0,6,18),chest=(-8,8,6),head=(-4,6,-28),L=dict(at=('r',.24,.08,.86),el=(1,-.4,-.4),fist=.4),R=dict(at=('r',.24,.08,.86),el=(1,-.4,-.4),fist=.4)));d.faces=lambda t:dict(smile=.9,open=.3,brow=.5,blink=.06,squint=.2)
     k=[area((x,5.4,3.6),(.2,.4,1.2),0,(1,.6,.25),1.4) for x in(-2.4,1.0,3.4)]
     def fl(w,t):
         for i,l in enumerate(k):
             q=t*4.4+i*.37;j=int(q);l.data.color=((1,.58,.22),(1,.22,.14),(1,.72,.40),(.35,.95,.45),(1,.55,.20),(.45,.55,1.))[(j*2+i)%6];l.data.energy=150*(.45+1.1*math.exp(-3.2*(q%1)))
-    s.every.append(fl);s.light=(.30,.20,.11);s.expo=1.35;s.warm=.02;s.snow=dict(n=5200,box=10.);s.cam=lambda t:(lambda u:dict(loc=V((.10+.10*u,2.75-.22*u,1.30))+shake(t,.005),at=(.36,.40,1.33),lens=50,focus=(.24,.55,1.2),stop=2.2))((t-t0)/(t1-t0))
+    s.every.append(fl);s.light=(.30,.20,.11);s.expo=1.35;s.warm=.02;s.snow=dict(n=5200,box=10.);s.cam=lambda t:(lambda u:dict(loc=V((.10+.10*u,2.75-.22*u,1.30))+shake(t,.005),at=(.20,.40,1.27),lens=46,focus=(.24,.55,1.2),stop=2.2))((t-t0)/(t1-t0))
 def caption(s,ta,tb,lines,side=-1,size=.098,col=(255,226,40)):
     """the picture stops, and an 80s caption slams in"""
     fz=ta;s.clock=lambda t:min(t,fz);H0={}

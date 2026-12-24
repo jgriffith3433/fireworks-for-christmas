@@ -86,6 +86,9 @@ class Actor:
         if smooth:m=s.me.modifiers.new('smooth','SUBSURF');m.levels=0;m.render_levels=1
         s.play=[(0.,play,start,speed)] if isinstance(play,str) else play;s.where=at;s.yaw=yaw;s.path=None;s.over=[];s.names=[b.name for b in s.arm.pose.bones];s.leg=A['rest'];s.inv=np.array([tuple(((b.parent.matrix_local.inverted()@b.matrix_local) if b.parent else b.matrix_local).to_quaternion().inverted()) for b in A.data.bones],np.float32);s.maps={};s.arm.rotation_mode='QUATERNION';s.extra=[];s.dance=None;ALL.append(s)
         if M.data.shape_keys:s.face(blink=.10,squint=.22)
+        s.kid=k=='Female_Child_01'
+        if s.kid and s.name!='coatform':
+            import props;props.earmuffs(s)
     def mapping(s,c):
         if c.name not in s.maps:s.maps[c.name]=np.array([c.idx.get(n,-1) for n in s.names])
         return s.maps[c.name]
@@ -110,7 +113,7 @@ class Actor:
         W=FACE
         for kb in s.me.data.shape_keys.key_blocks[1:]:
             for n,v in k.items():
-                if kb.name[:5] in W[n]:kb.value=v
+                if kb.name[:5] in W[n]:kb.slider_max=2.;kb.value=v
     def look(s,target,neck=.35,head=.6):
         for bn,inf in(('Bip01 Neck',neck),('Bip01 Head',head)):
             b=s.arm.data.bones[bn];l=b.matrix_local.to_3x3().inverted()@Vector((1,0,0));ax=max(range(3),key=lambda i:abs(l[i]));c=s.arm.pose.bones[bn].constraints.new('DAMPED_TRACK');c.target=target;c.track_axis=('TRACK_' if l[ax]>0 else 'TRACK_NEGATIVE_')+'XYZ'[ax];c.influence=inf

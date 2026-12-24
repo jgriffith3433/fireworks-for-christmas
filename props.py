@@ -216,6 +216,17 @@ def tracksuit(a,band=True):
             for q in range(n):F.append((j*n+q,((j+1)%nu)*n+q,((j+1)%nu)*n+(q+1)%n,j*n+(q+1)%n))
         X.attach(a,'band',Vs,F,m,'Head')
     return c
+def earmuffs(a,c=(.86,.80,.80)):
+    """she'll wear these. Not the coat"""
+    P,W=X.weights(a.me);fur=X.cloth('muff%d'%(sum(c)*100),c,'fur');bd=M('muffband',(.45,.05,.14),.35);e=(X.spot(a,'LEye')+X.spot(a,'REye'))/2;h=W['Head']>.5;Q_=P[h];k=(np.abs(Q_[:,2]-(e[2]-1.5))<2.5)&(np.abs(Q_[:,1]-(e[1]+8.))<4);xw=np.abs(Q_[k][:,0]).max() if k.any() else 7.6;cy=e[1]+7.6;top=Q_[(np.abs(Q_[:,1]-cy)<2.5)][:,2].max()
+    for sg in(-1,1):X.ball(a,'muff%d'%sg,(sg*(xw+.6),cy,e[2]-1.6),3.7,fur,'Head',lump=.10,sq=(.62,1,1))
+    Vs,F=[],[];n=22;m=8
+    for i in range(n+1):
+        t=i/n*math.pi;x=math.cos(t)*(xw+1.0);z=e[2]-1.6+math.sin(t)**.9*(top-e[2]+2.4)
+        for q in range(m):s=q/m*math.tau;d=np.array([math.cos(t),0,math.sin(t)]);p=np.array([x,cy,z])+d*.32*math.cos(s)+np.array([0,1.,0])*.85*math.sin(s);Vs.append(tuple(p))
+    for i in range(n):
+        for q in range(m):F.append((i*m+q,i*m+(q+1)%m,(i+1)*m+(q+1)%m,(i+1)*m+q))
+    X.attach(a,'muffband',Vs,F,bd,'Head')
 # ---- the folding chair, which has opinions
 class Chair:
     """open(t): 1 is a chair, 0 is a bundle of tubes. path(t): place, turn as euler"""
