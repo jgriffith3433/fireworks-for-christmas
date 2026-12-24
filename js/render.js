@@ -7,7 +7,7 @@ function render(T,W,H){const w=worldTime(T),asp=W/H,v=aim(T,w,asp),S=v.S;
   let sum=0;for(const l of all){const d=V.sub(l.p,v.eye);sum+=l.I/(V.dot(d,d)+6e4)}v.squint=1/(1+sum*.55);
   sizeRT(W,H,MS);const river=!S.noRiver&&!S.stage;gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
   if(river){setFrame(T,w,W>>1,H>>1,1);RT.refl.on();gl.depthMask(true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);drawSky();drawBuildings();drawLamps(1.25);drawGlows(w);if(!S.noFire)drawFire(w,1);RT.refl.settle()}
-  clearPeople();clearThings();SHOWN.length=SPARKS.length=BEAMS.length=0;if(S.cast)S.cast(T,w,v);
+  clearPeople();clearThings();SHOWN.length=SPARKS.length=BEAMS.length=0;if(S.cast)try{S.cast(T,w,v)}catch(e){if(STILL)throw e;if(!S.sick){S.sick=1;console.error(S.name,e.stack||e)}}
   setFrame(T,w,W,H,0);RT.main.on();gl.depthMask(true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   {if(S.stage)STAGE[S.stage](T,w,v);else{drawSky();drawBuildings();drawGround();if(river)drawWater(RT.refl,W,H)}
     const b=v.blur*H/1000;if(b>2.2&&v.focus<300)blurBehind(Math.min(b,60));

@@ -15,7 +15,7 @@ function moreKit(model,MAT,white){const C=MAT.cloth,F=MAT.fur,W=MAT.wood,X=MAT.m
   model('curtain',k=>k.sheet((u,v)=>[(u-.5),1-v,.06*Math.sin(u*TAU*5)+.02*Math.sin(u*31+v*3)],40,3,'t1',C));
   model('cat',k=>{k.at([0,.17,0],[.25,0,0],()=>k.ball([.12,.19,.13],'t1',F,16));k.at([.05,.06,.10],0,()=>k.ball([.035,.06,.05],'t1',F,8));k.at([-.05,.06,.10],0,()=>k.ball([.035,.06,.05],'t1',F,8));k.tube([[0,.05,-.12],[.16,.03,-.14],[.24,.04,.0],[.22,.05,.10]],t=>lerp(.032,.018,t),'t1',F,8)});
   model('cathead',k=>{k.ball([.095,.082,.085],'t1',F,16);for(const s of[-1,1]){k.at([s*.058,.075,0],[0,0,s*-.25],()=>k.lathe([[.036,-.02],[.002,.055]],'t1',F,6));k.at([s*.038,.012,.074],0,()=>k.ball([.022,.024,.014],'#8fd040',[.1,.05,.25,0],10));k.at([s*.038,.012,.087],0,()=>k.ball([.007,.019,.006],'#050505',PL,8))}k.at([0,-.018,.084],0,()=>k.ball([.010,.007,.008],'#d88a80',PL,6))});
-  model('goose',k=>{k.ball([.17,.15,.34],white,F,16);k.tube([[0,.04,.26],[0,.12,.44],[0,.17,.62]],t=>lerp(.085,.055,t),white,F,10);k.at([0,.19,.68],0,()=>{k.ball([.068,.066,.085],white,F,14);k.at([0,-.012,.075],[Math.PI/2,0,0],()=>k.lathe([[.040,0],[.030,.06],[.004,.11]],'#f08a1c',PL,10));for(const s of[-1,1])k.at([s*.052,.022,.035],0,()=>k.ball(.013,'#060606',PL,8))});k.at([0,.02,-.38],[-.2,0,0],()=>k.box([.16,.03,.18],white,F))});
+  model('goose',k=>{k.ball([.17,.15,.34],white,F,16);k.tube([[0,.03,.22],[0,.10,.36],[0,.155,.50],[0,.18,.64]],t=>lerp(.088,.036,Math.sqrt(t)),white,F,12);k.at([0,.19,.68],0,()=>{k.ball([.068,.066,.085],white,F,14);k.at([0,-.012,.075],[Math.PI/2,0,0],()=>k.lathe([[.040,0],[.030,.06],[.004,.11]],'#f08a1c',PL,10));for(const s of[-1,1])k.at([s*.052,.022,.035],0,()=>k.ball(.013,'#060606',PL,8))});k.at([0,.02,-.38],[-.2,0,0],()=>k.box([.16,.03,.18],white,F))});
   model('wing',k=>k.sheet((u,v)=>[u*.78,.05*Math.sin(u*3.1)-.02*u,(v-.5)*(.34-.20*u*u)-.12*u*u],10,4,white,F));
   model('penguin',k=>{const b=(i,j)=>Math.abs(j-5)<4&&i<6?'#eef0f2':'#14161c';k.lathe([[.02,0],[.15,.02],[.20,.14],[.205,.30],[.17,.46],[.125,.56],[.12,.64],[.095,.72],[.02,.76]],b,[.45,.06,0,.2],20);k.at([0,.635,.11],[Math.PI/2,0,0],()=>k.lathe([[.032,0],[.018,.05],[.002,.10]],'#f0902a',PL,8));for(const s of[-1,1]){k.at([s*.05,.675,.098],0,()=>k.ball(.014,'#ffffff',PL,8));k.at([s*.052,.675,.109],0,()=>k.ball(.007,'#050505',PL,6));k.at([s*.08,.012,.10],0,()=>k.box([.09,.025,.15],'#f0902a',PL))}});
   model('flipper',k=>k.at([0,-.15,0],0,()=>k.ball([.022,.17,.065],'#14161c',[.45,.06,0,.2],10)));
@@ -58,8 +58,8 @@ function moreKit(model,MAT,white){const C=MAT.cloth,F=MAT.fur,W=MAT.wood,X=MAT.m
 
 const STAGE={};
 function makeSets(){beamBuf=mesh(64*48,48,[[0,4,0,0,0],[1,4,0,0,16],[2,4,0,0,32]],{step:1});
-  pBeam=program('beam',`layout(location=0) in vec4 a;layout(location=1) in vec4 b;layout(location=2) in vec4 c;out vec2 q;out vec3 col;void main(){vec2 u=vec2(gl_VertexID&1,gl_VertexID>>1);vec3 p=mix(a.xyz,b.xyz,u.y),d=normalize(b.xyz-a.xyz),s=normalize(cross(d,normalize(p-cam.xyz)));float w=mix(a.w,b.w,u.y);gl_Position=VP*vec4(p+s*(u.x*2.-1.)*w,1.);q=vec2(u.x*2.-1.,u.y);col=c.rgb;}`,
-   `in vec2 q;in vec3 col;out vec4 o;void main(){float e=1.-q.x*q.x;o=vec4(col*e*e*pow(1.-q.y,1.4)*(1.-exp(-q.y*30.)),1.);}`);
+  pBeam=program('beam',`layout(location=0) in vec4 a;layout(location=1) in vec4 b;layout(location=2) in vec4 c;out vec2 q;out vec3 col;void main(){vec2 u=vec2(gl_VertexID&1,gl_VertexID>>1);vec3 p=mix(a.xyz,b.xyz,u.y),d=normalize(b.xyz-a.xyz),s=cross(d,normalize(p-cam.xyz));s/=max(length(s),1e-3);float w=mix(a.w,b.w,u.y);gl_Position=VP*vec4(p+s*(u.x*2.-1.)*w,1.);q=vec2(u.x*2.-1.,u.y);col=c.rgb;}`,
+   `in vec2 q;in vec3 col;out vec4 o;void main(){float e=max(1.-q.x*q.x,0.),y=clamp(q.y,0.,1.);o=vec4(max(col*e*e*pow(max(1.-y,1e-4),1.4)*(1.-exp(-y*30.)),0.),1.);}`);
   /* any other ground: 0 snow 1 sand 2 planks 3 sea 4 tiles 5 carpet 6 desert 7 a snowdrift seen by an ant */
   pFloor=program('floor',`uniform vec4 R;uniform float y0;out vec3 wp;void main(){vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1);wp=vec3(mix(R.x,R.z,c.x),y0,mix(R.y,R.w,c.y));gl_Position=VP*vec4(wp,1.);}`,
    LIGHT+`in vec3 wp;uniform int kind;uniform vec3 A,B;uniform float amb;out vec4 o;float H(vec2 p){return kind==3?vn(p*.9+now.y*.35)*.5+vn(p*2.3-now.y*.5)*.25+vn(p*6.1+now.y*.8)*.10:kind==7?fbm(p*.8)*.9+vn(p*7.)*.08:fbm(p*.5)*.35+vn(p*5.)*.05+vn(p*17.)*.018;}
@@ -92,7 +92,7 @@ let cardC,cardT,cardK='';function drawCard(key,paint,a,W,H){if(a<=0)return;const
 const BULBS=['#ff3a22','#ffb030','#2ee85a','#3a7bff','#ff4ab0','#ffb030'];
 function strings(x0,x1,y,z,n,sag=.5,on=1){for(let i=0;i<=n;i++){const u=i/n,x=lerp(x0,x1,u),h=y-sag*Math.sin(u*Math.PI),c=BULBS[i%6];thing('bulb',place([x,h-.05,z],0||[0,0,0],.055),on?c:'#20242a',c,on?1.5:0);if(on)spark([x,h-.05,z],.24,V.mul(ink(c),.10),0)}}
 const LEDS={T:0};
-function park(T,o={}){const x0=o.x||0;for(let i=-6;i<=6;i++)thing('rail',place([x0*0+i*4,0,1.2]));
+function park(T,o={}){if(o.rail!==0)for(let i=-6;i<=6;i++)thing('rail',place([i*4,0,1.2]));
   for(let i=-3;i<3;i++){const x=6.5+i*13;thing('lamppost',place([x,0,2.2]));spark([x,3.75,2.2],1.1,[.55,.30,.12],0);if(i<2&&o.strings!==0)strings(x,x+13,3.5,2.2,20,.8)}
   if(o.back!==0)for(let i=0;i<13;i++){const x=(i-6)*6.4+Math.sin(i*7)*2,z=24+8*hf(i*3+5),s=.8+.5*hf(i+90);thing('fir',place([x,0,z],[0,i,0],s));for(let k=0;k<22;k++){const u=(k+.5)/22,h=.5+u*5.2,r=2.0*(1-u*.93),a=k*2.4+i;const c=BULBS[(k+i)%6],p=[x+Math.cos(a)*r*s,h*s,z+Math.sin(a)*r*s];if(p[2]<z+.5){spark(p,.30,V.mul(ink(c),.5),1)}}}
   if(o.stall!==0){thing('stall',place([-11,0,15],[0,Math.PI-.3,0]));thing('stall',place([12.5,0,16],[0,Math.PI+.35,0]))}
