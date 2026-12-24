@@ -97,7 +97,24 @@ def limb(g,q,W,Pp,W0,P0,put,i,a,b,c,T,pole,L1,L2,l1,r1,m,leg=False):
     if m is not None:
         W2,_=g.fk(q,l1,r1);kk=i[c];roll=Q(u2,rad(m.get('roll',0)));Wh=roll@Wb@W0[i[b]].inverted()@W0[i[c]].slerp(W0[i[b]]@g.R[kk],.6);bend=m.get('wrist',0)
         if bend:Wh=Q(h,rad(bend))@Wh
+        pm=m.get('palm')
+        if pm:Wh=turnhand(g,q,i,b,c,W2,Wb,Wh,u2,pm,l1,r1,m.get('hold',1.));W2,_=g.fk(q,l1,r1)
         q[kk]=tuple((W2[g.p[kk]]@g.R[kk]).inverted()@Wh)
+def handrest(g,c):
+    """a hand in the pose it was built in: along the fingers and out of the palm, plus the way from the wrist to the middle of the palm (m)"""
+    h=g.__dict__.setdefault('hr_',{})
+    if c not in h:
+        import props as P;a=g.a;s_=c[0];o,ac,al,n=P.handframe(a,s_);M=(a.me.matrix_parent_inverse@a.me.matrix_basis);f=lambda v:(M@V(tuple(v))-M@V((0,0,0)));M0=a.arm.data.bones['Bip01 '+c].matrix_local
+        h[c]=(f(al).normalized(),f(n).normalized(),M0.to_quaternion(),((M@V(tuple(o)))-M0.to_translation()).length*.01)
+    return h[c]
+def turnhand(g,q,i,b,c,W2,Wb,Wh,u2,pm,l1,r1,k=1.):
+    """the palm looks where it should. A wrist bends 62 degrees at most, and half of the turning is done by the forearm, as with real arms"""
+    al0,n0,M0,_=handrest(g,c);R0=frame3(al0,n0);u=V(pm[0]);u=V((u.x,-u.y,u.z)).normalized();n=V(pm[1]);n=V((n.x,-n.y,n.z));n=(n-u*n.dot(u)).normalized();ang=u.angle(u2)
+    if ang>rad(62):ax=u2.cross(u).normalized();t=Q(ax,-(ang-rad(62)));u=t@u;n=t@n
+    Wd=frame3(u,n)@R0.inverted()@M0
+    if k<1:Wd=Wh.slerp(Wd,k)
+    # what is left of the difference when the bend is taken away is a turn about the forearm
+    d=Wd@Wh.inverted();tw=2*math.atan2(V((d.x,d.y,d.z)).dot(u2),d.w);tw=(tw+math.pi)%(2*math.pi)-math.pi;kb=i[b];wb=Q(u2,tw*.5)@Wb;q[kb]=tuple((W2[g.p[kb]]@g.R[kb]).inverted()@wb);return Wd
 # ---- the steps. b: beats. Each returns where everything should be ------------------------------------------------
 HIP=lambda **k:dict(at=('p',.205,-.015,.115),el=(1.,-.45,.05),fist=.25,wrist=-38,roll=10,**k)
 def arm(kind,s,f,u,el=(.6,-.5,-.6),fist=1.,**k):return dict(at=(kind,s,f,u),el=el,fist=fist,**k)
@@ -171,7 +188,7 @@ def soft(fn,t,s,lags):
         w=np.exp(-.5*((_X+lags.get(k,0.))/(s if k[0]!='f' else s*.7))**2)
         if isinstance(v,dict):
             ok=np.array([k in p and p[k] is not None and p[k]['at'][0]==v['at'][0] for p in S]);w=w*ok;w/=w.sum()+1e-9;d=dict(v);A_=[p[k]['at'][1:] if g else v['at'][1:] for p,g in zip(S,ok)];d['at']=(v['at'][0],)+tuple(np.tensordot(w,np.array(A_,float),1))
-            for q in('el','fist','wrist','roll'):
+            for q in('el','fist','wrist','roll','palm','hold'):
                 if q in v and v[q] is not None:d[q]=(lambda r:tuple(r) if np.ndim(r) else float(r))(np.tensordot(w,np.array([(p[k].get(q,v[q]) if g else v[q]) for p,g in zip(S,ok)],float),1))
             o[k]=d
         elif isinstance(v,tuple):ok=np.array([k in p for p in S]);w=w*ok;w/=w.sum()+1e-9;o[k]=tuple(np.tensordot(w,np.array([p.get(k,v) for p in S],float),1))

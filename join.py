@@ -22,5 +22,8 @@ for f,n in zip(F,N):
 fps=24/ev
 for i,r in enumerate(runs):
     open('l.txt','w').write(''.join("file '%s'\nduration %.6f\n"%(os.path.abspath(f),1/fps) for f,_ in r));a=r[0][1]/24;o='out/%s%s.mp4'%(J['name'],'' if len(runs)==1 else '_%d'%i)
-    sp.run(['ffmpeg','-y','-v','error','-f','concat','-safe','0','-i','l.txt']+(['-ss','%.4f'%a,'-i','lights.mp3'] if J.get('song',1) else [])+['-map','0:v']+(['-map','1:a','-c:a','aac','-b:a','192k'] if J.get('song',1) else [])+['-r','24','-c:v','libx264','-preset','slow','-crf',str(J.get('crf',19)),'-pix_fmt','yuv420p','-movflags','+faststart','-t','%.4f'%(len(r)/fps),o],check=True)
+    inp=['ffmpeg','-y','-v','error','-f','concat','-safe','0','-i','l.txt'];v=['-r','24','-c:v','libx264','-preset','slow','-pix_fmt','yuv420p','-t','%.4f'%(len(r)/fps)];au=J.get('song',1);rate=J.get('rate')      # rate: Mbit a second, in two passes
+    q=['-b:v','%.2fM'%rate,'-maxrate','%.2fM'%(rate*1.8),'-bufsize','%.2fM'%(rate*3)] if rate else ['-crf',str(J.get('crf',19))]
+    if rate:sp.run(inp+['-map','0:v']+v+q+['-pass','1','-an','-f','null','/dev/null'],check=True)
+    sp.run(inp+(['-ss','%.4f'%a,'-i','lights.mp3'] if au else [])+['-map','0:v']+(['-map','1:a','-c:a','aac','-b:a','192k'] if au else [])+v+q+(['-pass','2'] if rate else [])+['-movflags','+faststart',o],check=True)
 print(json.dumps(cost))

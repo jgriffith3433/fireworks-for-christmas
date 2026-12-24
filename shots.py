@@ -227,7 +227,7 @@ def tvs_set(s,storm=True):
 def tvs(s):
     """other people are having a party"""
     o=tvs_set(s);t0=bar(15);t1=bar(16)
-    g=A.Actor('girl',(0,0,0),0,'f_idle_nervous_01',2.,own=True);g.walk('f_walk_fast_01',(-1.35,-4.35,0),D_(92),t0,2);sh=lambda t,k:.010*math.sin(t*61+k)
+    g=A.Actor('girl',(0,0,0),0,'f_idle_nervous_01',2.,own=True);g.walk('f_walk_fast_01',(-1.35,-4.35,0),D_(92),t0,2);sh=lambda t,k:.005*math.sin(t*34+k)
     arms_only(g,lambda t:dict(hips=(sh(t,0),sh(t,1),0,0,0,2),chest=(0,0,6),head=(0,sh(t,2)*200,10),L=dict(at=('t',-.27,.27,-.24),el=(.95,.05,-.75),fist=.8,roll=20),R=dict(at=('t',-.27,.30,-.31),el=(.95,.05,-.75),fist=.8,roll=20)))
     s.expo=1.35;s.cam=lambda t:(lambda u:dict(loc=V((-1.0+1.0*u,-8.3+.5*u,1.30))+shake(t,.006),at=(-.45+.35*u,0,1.95),lens=30,focus=(0,-2,1.5),stop=2.8))((t-t0)/(t1-t0))
 def tvs2(s):
@@ -320,7 +320,7 @@ def climb(s):
     def Hf(b):
         """thrown up, a little slower at every window, slower and slower, and then it hangs there"""
         if b<1:return spline([(-.2,-6.),(1.,f0+1.0),(1.4,f0+1.0+fh*.25)],b)[0]
-        if b<=NF:u=b-1;return f0+1.0+fh*(u-.80*math.sin(u*r360)/r360)
+        if b<=NF:u=b-1;return f0+1.0+fh*(u-.52*math.sin(u*r360)/r360)
         return spline([(NF-.02,f0+1.0+fh*(NF-1.02)),(NF,f0+1.0+fh*(NF-1)),(6.05,zt+3.1),(7.1,zt+20),(8.4,zt+35),(9.3,zt+38.4),(10,zt+39.)],b)[0]
     zt=f0+NF*fh+1.2;cy=lambda b:spline([(0,-3.75),(5.3,-3.75),(6.2,-4.6),(7.2,-9.5),(8.6,-13),(10,-13.2)],b)[0]
     x0,x1=-1.55,1.55;holes=[(x0,x1,f0+i*fh,f0+i*fh+2.05) for i in range(NF)];side=[(a,a+1.1,f0+i*fh+.2,f0+i*fh+1.9) for i in range(-1,NF) for a in(-6.4,-4.2,3.1,5.3)]
@@ -361,7 +361,7 @@ def climb(s):
         b=b_(t);r=np.random.default_rng(int(t*24)*7+1);k=(1-.86*ease((b-7.)/2.));n=int(420*k)+14;age=r.random(n)**1.3*.55;h=np.array([Hf(b-a/BEAT) for a in age]);p=np.stack([.55+r.normal(0,1,n)*(.05+.75*age),cy(b)+1.5+r.normal(0,1,n)*(.05+.75*age),h-.75-2.6*age-3.*age**2],1);q=p-np.array([[0,0,1.]])*(.05+.35*age[:,None]);c=np.array([[1.,.52,.16]])*((1-age/.55)[:,None]**1.4)*(.8+2.4*r.random(n)[:,None]**3);return im+F.paint([(p,q,np.full(n,.0045),c)],M,im.shape[1],im.shape[0],z,1.,ppm,0)
     s.mid=sparks;s.snow=dict(n=5200,box=22.,ground=-50);s.expo=1.5;s.haze=(.018,.018,.024)
     def cam(t):
-        b=b_(t);h=Hf(b);k=ease((b-6.2)/2.4);return dict(loc=V((-.35+.35*math.sin(b*.6),cy(b),h))+shake(t,.012*(1-.8*k),3),at=(0,spline([(0,0),(5.6,0),(6.6,9),(8.2,46),(10,50)],b)[0],h+spline([(0,1.1),(.8,.12),(5.2,.0),(6.1,-.1),(7.2,-6),(8.6,-27),(10,-31)],b)[0]),lens=29-4.*k,focus=3.9+60*k,stop=2.8,roll=2.5*math.sin(b*.7)*(1-k))
+        b=b_(t);h=Hf(b);k=ease((b-6.2)/2.4);return dict(loc=V((-.35+.35*math.sin(b*.6),cy(b),h))+shake(t,.012*(1-.8*k),3),at=(0,spline([(0,0),(5.2,0),(6.6,11),(8.2,42),(10,50)],b)[0],h+spline([(0,1.1),(1.0,.30),(2.2,.05),(5.0,.0),(6.1,-.5),(7.4,-7.5),(8.8,-26),(10,-31)],b)[0]),lens=29-4.*k,focus=3.9+60*k,stop=2.8,roll=2.5*math.sin(b*.7)*(1-k))
     s.cam=cam
 def tail():
     Vs,Fc=[],[];n=14
@@ -538,6 +538,7 @@ class Flower:
         if s_.face:
             for (e,ld,p_),o,sg in zip(s_.eye,q.get('eyes',(1,1)),(-1,1)):ld.location=(0,.0075*o,-.0022*o);ld.rotation_euler=(D_(-40*o),0,0);lx,ly=q.get('gaze',(0,0));p_.location=(lx*.0022,ly*.0024,0);e.scale=(1,1-.35*q.get('squint',0),1)
             v,_=s_.lips(q.get('grin',.5),q.get('gape',.3));s_.mouth.data.vertices.foreach_set('co',np.array(v,np.float32).ravel());s_.mouth.data.update();s_.tongue.scale=(1,)*3 if q.get('gape',.3)>.35 else (.01,)*3
+PRINT=(26.,-.030,.013)
 def ground_snow(half=.9,step=.012,print_=None,seed=4,name='near'):
     """snow close enough to see its grain. print_: (x, y, turn) of one boot"""
     n=int(2*half/step);ax=np.linspace(-half,half,n);xx,yy=np.meshgrid(ax,ax);r=np.random.default_rng(seed);z=np.zeros_like(xx)
@@ -545,7 +546,7 @@ def ground_snow(half=.9,step=.012,print_=None,seed=4,name='near'):
         for _ in range(5):t=r.random()*6.28;p=r.random()*6.28;z+=a*.5*np.sin((xx*math.cos(t)+yy*math.sin(t))*f*2+p)
     z+=r.normal(0,.00035,z.shape);z0=z.copy()
     if print_:
-        x,y,a=print_;c,s_=math.cos(a),math.sin(a);u=(xx-x)*c+(yy-y)*s_;v=-(xx-x)*s_+(yy-y)*c;w=.050-.010*np.clip((-v)/.10,-1,1);d=np.maximum(np.abs(u)/w,np.abs(v)/.150);dd=1/(1+np.exp((d-1)*26));tr=.0035*(np.sin(v*150)>0);z=z*(1-dd)+(-.030+tr)*dd+.013*np.exp(-((d-1.12)/.10)**2)
+        x,y,a=print_;c,s_=math.cos(a),math.sin(a);u=(xx-x)*c+(yy-y)*s_;v=-(xx-x)*s_+(yy-y)*c;w=.050-.010*np.clip((-v)/.10,-1,1);d=np.maximum(np.abs(u)/w,np.abs(v)/.150);st_,dp,rm=PRINT;dd=1/(1+np.exp((d-1)*st_));tr=.0035*(np.sin(v*150)>0);z=z*(1-dd)+(dp+tr)*dd+rm*np.exp(-((d-1.12)/(.10*max(1.,14/st_)))**2)
     i=np.arange((n-1)*n).reshape(n-1,n)[:,:-1].ravel();return E.mesh_obj(name,np.stack([xx,yy,z],-1).reshape(-1,3).tolist(),np.stack([i,i+1,i+n+1,i+n],-1).tolist(),E.snow_mat('snowfine',scale=.10,strength=1.3) if 'snowfine' not in bpy.data.materials else bpy.data.materials['snowfine'],smooth=True),z0,z
 def sink(x,y,q=1.45):
     """makes room in the big snow for the small one"""
@@ -637,14 +638,14 @@ class Ant:
         if hat:h=P.loose_hat((0,-.08,1.66),(D_(-6),0,D_(180*(late>.03))),2.55,a.r,tilt=.8)
         if sugar:c=P.box((.40,-.06,.60),(.22,.22,.22),sugar,(.3,.4,.2),.02);c.parent=a.A[1][0]
         def body(w):
-            b_=beat(w)-late;d=D.down(b_)
+            b_=(beat(w)-late)*.5;d=D.down(b_*2)*.7
             if path:pp,yy=path(w)
             else:pp,yy=p,yaw
-            j=(.34*max(0,math.sin((b_%1)*math.pi))**1.3 if move==1 else .05*(1-d));tw=(.35*math.sin(b_*math.pi) if move in(0,3) else .0);l=lean(w) if lean else (.10*math.sin(b_*math.pi),.16*math.sin(b_*math.pi/2) if move!=2 else .22*math.sin(b_*math.pi));return ((pp[0],pp[1],pp[2]+j),(l[0]*.6,l[1],yy+tw),(k*(1+.07*d),k*(1+.07*d),k*(1-.11*d)))
+            j=(.26*max(0,math.sin((b_%1)*math.pi))**1.15 if move==1 else .05*(1-d));tw=(.35*math.sin(b_*math.pi) if move in(0,3) else .0);l=lean(w) if lean else (.10*math.sin(b_*math.pi),.16*math.sin(b_*math.pi/2) if move!=2 else .22*math.sin(b_*math.pi));return ((pp[0],pp[1],pp[2]+j),(l[0]*.6,l[1],yy+tw),(k*(1+.07*d),k*(1+.07*d),k*(1-.11*d)))
         s.every.append((a.r,body))
         for o,sg in a.A:
             def am(w,sg=sg):
-                b_=beat(w)-late;q=arms(w,sg) if arms else ((.2-1.0*(D.hit(b_,[1,0]) if sg>0 else D.hit(b_,[0,1])),-.35*sg) if move in(0,1) else (-.2-.6*D.down(b_),-.5*sg*math.sin(b_*math.pi)) if move==2 else (-.5+.6*math.sin(b_*math.pi/2),-.3*sg));return ((sg*.13,-.02,1.10),(q[0],q[1],0),(sg,1,1))
+                b_=(beat(w)-late)*.5;q=arms(w,sg) if arms else ((.2-1.0*(D.hit(b_,[1,0]) if sg>0 else D.hit(b_,[0,1])),-.35*sg) if move in(0,1) else (-.2-.6*D.down(b_),-.5*sg*math.sin(b_*math.pi)) if move==2 else (-.5+.6*math.sin(b_*math.pi/2),-.3*sg));return ((sg*.13,-.02,1.10),(q[0],q[1],0),(sg,1,1))
             s.every.append((o,am))
 def ants(s):
     """the ants were already here"""
@@ -691,7 +692,7 @@ def ants(s):
     x,y=-1.6,-5.2;z=Hz(x,y);Ant(s,(x-.32,y,z),.25,0,3,0,arms=lambda w,sg:(.55,.5*sg),lean=lambda w:(.30+.03*math.sin(w*22),.42),k=.98);Ant(s,(x+.36,y+.05,z),-.15,2,3,0,arms=lambda w,sg:((.7+.12*abs(math.sin(beat(w)*math.pi)),.9*sg) if sg<0 else (.9,-.2)),lean=lambda w:(0,-.10),k=1.08,hat=True)
     L=[area((6*math.cos(q*2.1),6*math.sin(q*2.1)-2,10.5),(0,-3,1),0,(1,1,1),1.4,name='disco') for q in range(3)];key=area((-3,-13,8),(0,-3,1.4),720,(1,.72,.46),3);top=area((0,2,15),(0,-2,0),330,(.45,.55,1.),7)
     def disco(w,t):
-        b=beat(w);k=.35+1.*math.exp(-3.5*(b%1))
+        b=beat(w)*.5;k=.55+.75*ease((b%1)/.16)*math.exp(-2.2*(b%1))
         for i,l in enumerate(L):c=((1,.24,.10),(.20,.9,.42),(.28,.42,1.),(1,.70,.14),(1,.15,.45))[(int(b)+i*2)%5];l.data.color=c;l.data.energy=2700*k;p=V((8*math.cos(b*.5+i*2.1),8*math.sin(b*.5+i*2.1)-2,10.5));l.location=p;l.rotation_euler=(V((3*math.sin(b+i),-4+3*math.cos(b*.8+i),1))-p).to_track_quat('-Z','Y').to_euler()
     s.every.append(disco);s.snow=None;s.hazeon=False;s.lamps=[];s.expo=1.25;s.glare=.15
     def cam(t):u=(t-t0)/(t1-t0);b=b_(t);p=cam_(t)+V((0,.16*(kick(b)-b),.05*D.down(b)));return dict(loc=p,at=spline([(0,(-1.5,-3.0,1.6)),(.45,(-1.2,-3.6,1.5)),(1,(0,1.4,3.0))],u),lens=26,focus=spline([(0,7.),(.42,6.0),(1,6.6)],u)[0],stop=.45,roll=4*math.sin(b*math.pi/4))
@@ -702,7 +703,7 @@ def flower(s):
     sink(fx,fy)
     g,za,zb=ground_snow(1.52,.0125,(0,-.045,0));g.location=(fx,fy,.0);r=random.Random(3)
     def st(w):
-        b=b_(w);k=1-ease((b-1.35)/.75);ov=.10*math.sin((b-2.0)*7)*math.exp(-(b-2.0)*1.6) if b>2 else 0;gi=math.sin(w*62)*(ease((b-.55)/.3)*(1-ease((b-3.6)/.4)));return dict(at=(.022*(1-k)+.004*gi+.02*ov,-.056*k-.012*(1-k),-.016*k+.112*(1-k)+.10*ov),tip=(-4*k+50*(1-k)+30*ov+2.5*gi,(11*(1-k)+3*gi),6*(1-k)),flat=k*(1-.12*abs(gi)),open=.94+.05*gi,eyes=(ease((b-.10)/.22),ease((b-.55)/.2)*(1-.75*max(0,1-abs(b-3.0)/.28))),grin=.25+.75*ease((b-.5)/.35),gape=.10+.75*ease((b-.6)/.3)*(.72+.28*math.sin(w*31)),gaze=(-.5*(b<.55)+.12*gi,-.2),squint=.6*ease((b-.8)/.3),jig=9*abs(gi)+6*abs(ov)*10,sway=.024*(1-k))
+        b=b_(w);k=1-ease((b-1.15)/1.25);ov=.075*math.sin((b-2.2)*4.6)*math.exp(-(b-2.2)*1.3) if b>2.2 else 0;gi=.8*math.sin(w*25)*(ease((b-.55)/.3)*(1-ease((b-3.6)/.4)));return dict(at=(.022*(1-k)+.004*gi+.02*ov,-.056*k-.012*(1-k),-.016*k+.112*(1-k)+.10*ov),tip=(-4*k+50*(1-k)+30*ov+2.5*gi,(11*(1-k)+3*gi),6*(1-k)),flat=k*(1-.12*abs(gi)),open=.94+.05*gi,eyes=(ease((b-.10)/.22),ease((b-.55)/.2)*(1-.75*max(0,1-abs(b-3.0)/.28))),grin=.25+.75*ease((b-.5)/.35),gape=.10+.75*ease((b-.6)/.3)*(.78+.22*math.sin(w*13)),gaze=(-.5*(b<.55)+.12*gi,-.2),squint=.6*ease((b-.8)/.3),jig=9*abs(gi)+6*abs(ov)*10,sway=.024*(1-k))
     s.every.append(Flower((fx,fy+.02,.0),st))
     # ants slide off, delighted
     for i in range(9):
@@ -722,7 +723,7 @@ def headtop(a,t,up=.20):
     """where the top of somebody's head is"""
     if isinstance(a,P.Animal):
         q,l,r,at,yaw=a.compute(t);i=a.bonekey('Head');b=a.arm.data.bones[a.names[i]];p=a.r0@(b.head_local*.01)+V(a.l0);p=Q((0,0,1),yaw)@(p*a.root.scale[0]);return V(at)+p+V((0,0,up*.45))
-    a.rig=getattr(a,'rig',None) or D.Rig(a);q,l,r,at,yaw=a.compute(t);W,Pp=a.rig.fk(q,V([float(x) for x in l]),Q([float(x) for x in r]));k=a.rig.i['Head'];b=a.arm.data.bones['Bip01 Head'];ax=W[k]@(b.matrix_local.to_quaternion().inverted()@V((0,0,1)));return V(at)+Q((0,0,1),yaw)@((Pp[k]+ax*up)*a.root.scale[0])
+    a.rig=getattr(a,'rig',None) or D.Rig(a);q,l,r,at,yaw=a.body(t);W,Pp=a.rig.fk(q,V([float(x) for x in l]),Q([float(x) for x in r]));k=a.rig.i['Head'];b=a.arm.data.bones['Bip01 Head'];ax=W[k]@(b.matrix_local.to_quaternion().inverted()@V((0,0,1)));return V(at)+Q((0,0,1),yaw)@((Pp[k]+ax*up)*a.root.scale[0])
 R2=[(-99,'fists'),(B(45),'step'),(B(46),'fever'),(B(47),'running'),(B(48),'jump')]
 def dance(s):
     """everybody. We chase the hat"""
@@ -1195,11 +1196,11 @@ def typo2(s):
 # ============ 2:02 to the end, room for one more =================================================
 def yellow(a,fit=1.):
     """the coat, at last"""
-    return X.coat(a,(.62,.36,.02),'yellow','puffer',14,2.6)
+    c=X.coat(a,(.62,.36,.02),'yellow','puffer',14,2.6);X.scarf(a,(.62,.57,.48),'cream',seed=9,pad=1.9);return c
 def ember(s):
     """one spark, coming down"""
     t0=bar(69);t1=bar(70);b_=lambda t:beat(t)-B(69);Z.park(extra=False,moon=300);g=A.Actor('girl',(3.35,2.90,0),D_(186),'f_idle_breathe_01',2.,own=True,smooth=True);hires(g);sl=lambda t:None
-    cr=lambda q:dict(at=('t',-.24,.25+.03*q,-.26-.07*q),el=(.95,.05,-.75),fist=.7,roll=20);arms_only(g,lambda t:dict(hips=(.004*math.sin(t*53),.004*math.sin(t*47),0,0,0,0),chest=(0,0,6),head=(0,0,10),L=cr(0),R=cr(1)));g.faces=blinky(0,2.2,blink=.2)
+    cr=lambda q:dict(at=('t',-.24,.25+.03*q,-.26-.07*q),el=(.95,.05,-.75),fist=.7,roll=20);arms_only(g,lambda t:dict(hips=(.003*math.sin(t*33),.003*math.sin(t*29),0,0,0,0),chest=(0,0,6),head=(0,0,10),L=cr(0),R=cr(1)));g.faces=blinky(0,2.2,blink=.2)
     end=V((3.19,2.80,1.02));s0=V((2.35,2.35,2.75));pos=lambda t:(lambda u:s0.lerp(end,u)+V((.13*math.sin(u*7.),.07*math.sin(u*5+1),.05*math.sin(u*9)))*max(0,1-u)**.6)(min(1,max(0,(t-t0)/(t1-t0)*1.08))**.92)
     el=point((0,0,0),0,(1,.50,.16),.01,'ember');s.every.append(lambda w,t:(setattr(el,'location',pos(t)),setattr(el.data,'energy',.9*(1+.2*math.sin(t*41)))));area((1.0,.3,2.6),(3.3,2.9,1.),16,(1,.66,.38),1.2)
     def dot(sh,im,z,M,ppm,t,w):
@@ -1367,8 +1368,8 @@ def feed(s):
     s.cam=cam
 def knows(s):
     """not again"""
-    t0=bar(3);t1=bar(5);b_=lambda t:beat(t)-B(3);S.park(trees=True);a=A.Actor('teen',(0,-1.2,0),D_(8),'m_idle_neutral_02',2.,own=True,smooth=True);hires(a);o,im=bigphone(s);show_on(im,feed_at(7.));ph=lambda t:V((0.0,-1.56,1.235-.0*b_(t)));s.every.append((o,lambda w:(tuple(ph(w)+V((0,0,.0012*math.sin(w*2)))),(D_(52),0,D_(8)),1.)))
-    ro=lambda b:ease((b-2.0)/.8)*(1-ease((b-5.2)/.6));arms_only(a,lambda t:(lambda q:dict(chest=(0,0,8-6*q),head=(4*q,3*q,22-26*q),L=dict(at=('r',.075,.345,1.150),el=(.8,-.3,-.7),fist=.55,roll=95,wrist=-12),R=dict(at=('r',.085,.330,1.135),el=(.8,-.3,-.7),fist=.55,roll=95,wrist=-12)))(ro(b_(t))));a.faces=lambda t:(lambda b,q:dict(blink=max(.30,ease((b-2.3)/.4)*(1-ease((b-5.4)/.5))),brow=.5*max(0,1-abs(b-1.6)/.6),frown=.5*q,open=.16*q,squint=.15,up=.8*max(0,1-abs(b-2.1)/.4)))(b_(t),ro(b_(t)))
+    t0=bar(3);t1=bar(5);b_=lambda t:beat(t)-B(3);S.park(trees=True);a=A.Actor('teen',(0,-1.2,0),D_(8),'m_idle_neutral_02',2.,own=True,smooth=True);hires(a);o,im=bigphone(s);show_on(im,feed_at(7.));ph=lambda t:V((0.0,-1.56,1.235-.0*b_(t)));a.gaze=lambda t:ph(t);s.every.append((o,lambda w:(tuple(ph(w)+V((0,0,.0012*math.sin(w*2)))),(D_(52),0,D_(8)),1.)))
+    ro=lambda b:ease((b-2.0)/.8)*(1-ease((b-5.2)/.6));arms_only(a,lambda t:(lambda q:dict(chest=(0,0,8-6*q),head=(4*q,3*q,22-26*q),L=dict(at=('r',.075,.345,1.150),el=(.8,-.3,-.7),fist=.55,roll=95,wrist=-12),R=dict(at=('r',.085,.330,1.135),el=(.8,-.3,-.7),fist=.55,roll=95,wrist=-12)))(ro(b_(t))));a.faces=lambda t:(lambda b,q:dict(blink=max(.06,ease((b-2.3)/.5)*(1-ease((b-5.3)/.6))),brow=.5*max(0,1-abs(b-1.6)/.6),frown=.5*q,open=.16*q,squint=.15,up=.8*max(0,1-abs(b-2.1)/.4)))(b_(t),ro(b_(t)))
     crowd([('Male_Adult_12',-1.7,1.5,160,'w'),('Female_Adult_14',-1.0,1.7,200,'w'),('Male_Adult_08',1.9,1.2,170,'w'),('boy',2.7,2.0,180,'h'),('Female_Adult_05',3.4,1.4,190,'w')]);sl=area((0,-1.62,1.27),(0,-1.22,1.62),2.6,(.42,.62,1.),.10);area((-1.8,-3.2,2.5),(0,-1.2,1.5),22,(1,.68,.42),.9);area((1.6,.4,2.4),(0,-1.2,1.6),30,(1,.60,.30),.6);s.expo=1.45
     def cam(t):u=ease((b_(t))/3.4);v=(t-t0)/(t1-t0);return dict(loc=V((.05-.04*u,mix(-1.86,-2.42,u)-.05*v,mix(1.255,1.60,u)))+shake(t,.002),at=(0,mix(-1.50,-1.2,u),mix(1.26,1.585,u)),lens=mix(38,50,u),focus=mix(.36,1.16,u)+.03*v,stop=2.2)
     s.cam=cam

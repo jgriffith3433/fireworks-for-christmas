@@ -60,7 +60,8 @@ def bake(shot,f0,f1):
         if a.me.hide_render and not getattr(a,'always',False):continue
         fr=fx
         n=len(a.names);QS=np.empty((len(fr),n,4),np.float32);L=np.empty((len(fr),3),np.float32);R=np.empty((len(fr),4),np.float32);RL=np.empty((len(fr),3),np.float32);RY=np.empty((len(fr),1),np.float32);SC=[]
-        for k,f in enumerate(fr):q,l,r,at,y=a.compute(shot.clock(f/FPS));QS[k]=q;L[k]=l;R[k]=r;RL[k]=at;RY[k]=y
+        LD=np.zeros(len(fr))
+        for k,f in enumerate(fr):q,l,r,at,y=a.compute(shot.clock(f/FPS));LD[k]=getattr(a,'lid',0.);QS[k]=q;L[k]=l;R[k]=r;RL[k]=at;RY[k]=y
         for k in range(1,len(fr)):
             s=(QS[k]*QS[k-1]).sum(-1)<0;QS[k][s]*=-1
             if (R[k]*R[k-1]).sum()<0:R[k]*=-1
@@ -76,7 +77,9 @@ def bake(shot,f0,f1):
         curves(act,'location',L,fr,'o');curves(act,'rotation_quaternion',R,fr,'o');assign(a.arm,act)
         fc=getattr(a,'faces',None)
         if fc and a.me.data.shape_keys:
-            K=[fc(shot.clock(f/FPS)) for f in fr];ka=bpy.data.actions.new(a.name+'_face')
+            K=[fc(shot.clock(f/FPS)) for f in fr]
+            if getattr(a,'gaze',None):ld=np.convolve(np.pad(LD,1,'edge'),(.25,.5,.25),'valid')[cut];K=[{**k,'blink':min(1.,k.get('blink',0.)+.40*max(0.,float(v))*(1-k.get('blink',0.))),'wide':min(1.,k.get('wide',0.)+.30*max(0.,-float(v)))} for k,v in zip(K,ld)]
+            ka=bpy.data.actions.new(a.name+'_face')
             for kb in a.me.data.shape_keys.key_blocks[1:]:
                 for n_,ids in A.FACE.items():
                     if kb.name[:5] in ids and n_ in K[0]:curves(ka,'key_blocks["%s"].value'%kb.name,np.array([[k.get(n_,0.)] for k in K],np.float32),fr,'f')
@@ -134,7 +137,7 @@ def render(name,make,f0,f1,out,W=1280,H=720,spp=24,step=1,log=True,frames=None,q
         E.flow(w)
         for m in sh.every:
             if callable(m):m(w,t)
-        t1=time.time();sc.frame_set(f);bpy.ops.render.render(write_still=True);tr+=time.time()-t1;zp=out+'/tmp%d_z%04d.exr'%(os.getpid(),f);im=T.exr(tmp+'a.exr');z=T.exr(zp);z=z[...,0].copy(order='C') if z.ndim==3 else z;os.remove(zp)
+        t1=time.time();sc.frame_set(f);bpy.ops.render.render(write_still=True);tr+=time.time()-t1;zp=out+'/tmp%d_z%04d.exr'%(os.getpid(),f);im=np.nan_to_num(T.exr(tmp+'a.exr'),nan=0.,posinf=40.,neginf=0.);z=T.exr(zp);z=z[...,0].copy(order='C') if z.ndim==3 else z;os.remove(zp)
         if (w3,h3)!=(W,H):
             # people and places are drawn a little smaller and enlarged; sparks, snow and words are drawn at full size
             im=np.maximum(T.cv2.resize(im,(W,H),interpolation=T.cv2.INTER_LANCZOS4),0);lo_=T.cv2.GaussianBlur(im,(0,0),1.1);im=np.maximum(im+.45*np.clip(im-lo_,-.25*lo_-.01,.25*lo_+.01),0).astype(np.float32).copy(order='C');z=T.cv2.resize(z,(W,H),interpolation=T.cv2.INTER_NEAREST).copy(order='C')

@@ -13,6 +13,12 @@ def local(a,p,t=None):
 def grip(a,s,p,t=None,along=(0,1,0),out=.03,lift=0.,el=(1,-.25,-.5),fist=.65,roll=0,wrist=0,**k):
     """the hand closes around p. along: which way the fingers point (left, forward, up); out: how far the wrist stays outside"""
     x,f,u=local(a,p,t);sg=1 if s=='L' else -1;d=V(along).normalized()*.088;return dict(at=('r',(x-d.x)*sg+out,f-d.y,u-d.z+lift),el=el,fist=fist,roll=roll,wrist=wrist,**k)
+def onpalm(a,s,p,t=None,along=(0,1,0),face=(0,0,1),gap=.0,el=(1,-.3,-.5),fist=.3,hold=1.,**k):
+    """the palm of the hand lies on the point p. along: where the fingers point, face: where the palm looks (left, forward, up)"""
+    x,f,u=local(a,p,t);sg=1 if s=='L' else -1;kk=a.leg/.895;u_=V(along).normalized();n=V(face);n=(n-u_*n.dot(u_)).normalized();a.rig=getattr(a,'rig',None) or D.Rig(a);d=u_*D.handrest(a.rig,s+' Hand')[3]+n*(.016*kk+gap);return dict(at=('r',(x-d.x)*sg,f-d.y,u-d.z),el=el,fist=fist,palm=(tuple(u_),tuple(n)),hold=hold,**k)
+def joint(a,t,n):
+    """where a joint is at this time, in the room"""
+    a.rig=getattr(a,'rig',None) or D.Rig(a);q,l,r,at,yaw=a.body(t);W,Pp=a.rig.fk(q,V([float(v) for v in l]),Q([float(v) for v in r]));return V(at)+(Q((0,0,1),yaw)@Pp[a.rig.i[n]])*a.root.scale[0]
 def upright(a,yaw=None):a.where=(a.where[0],a.where[1],gz(*a.where[:2]));return a
 def liven(L,seed=0,look=None):
     """people who wait, and live while they wait: recorded, every one a different piece"""
@@ -76,6 +82,7 @@ def dad(s):
     pouring(s,mouth,lambda w:V(cupat(w))+V((0,0,.075)),lambda w:1. if fkang(w)>86 else 0.)
     def her(t):
         q=sip(b_(t));c=V(cupat(t));f=V(fkat(t));an=D_(fkang(t));fc=f+Q((0,0,1),m.yaw)@V((.10*math.sin(an),0,.10*math.cos(an)));return dict(hips=(0,0,.008,0,2,2),chest=(3,0,5-6*q),head=(8*(1-q)+22*q,3*(1-q),16*(1-q)-9*q),L=grip(m,'L',c+V((0,0,.05)),along=(-.55,.85,.1),out=.045,fist=.5,el=(.8,-.35,-.6),roll=8),R=grip(m,'R',fc,along=(.55,.8,.05),out=.045,fist=.6,el=(1.,-.1,mix(.05,-.4,q)),roll=mix(-30,0,q)))
+    a.gaze=lambda t:(V((cx,cy,cz+.72)),1-proud(b_(t)));m.gaze=lambda t:(V(cupat(t)),1.) if b_(t)<5.4 else (headtop(a,t,.08),ease((b_(t)-5.5)/.7))
     D.Act(m,her);m.faces=lambda t:(lambda b:dict(blink=.16+.6*max(0,1-abs(b-5.3)/.2),brow=.35*ease((b-6.2)/.8),squint=.2,smile=.12))(b_(t))
     area((-1.9,-6.0,2.3),(-.2,-1.6,1.),210,(1,.67,.40),1.6);area((3.5,-4.5,2.6),(0,-1.5,1.),40,(.55,.70,1),2);s.expo=1.6;s.steady=.3
     s.cam=lambda t:(lambda u:dict(loc=V((.60-.26*u,-6.15+.50*u,1.06))+shake(t,.004),at=(.24,-1.6,.96),lens=43,focus=(-.2,-1.7,1.),stop=2.0))((t-t0)/(bar(9)-t0))
@@ -102,9 +109,10 @@ def santa(s):
     s.every.append(lambda w,t:[setattr(o_,'hide_render',b_(w)<5.05) for o_ in c2.children])
     look=lambda b:ease((b-6.35)/.7);chew=lambda b:ease((b-1.8)/.2)*(1-ease((b-4.6)/.5))
     def act(t):
-        b=b_(t);h=V(hand(t));up_=ease((b-.35)/1.15)*(1-ease((b-2.35)/1.5))+ease((b-5.8)/1.)*(1-.4*look(b));lk=look(b);return dict(hips=(0,.10,0,0,0,-6),chest=(-6*ease((b-2.6)/1.2)*(1-ease((b-5.5)/.8)),1.5*math.sin(b*.9),-3+3*up_),head=(-7+14*lk*0+(-10)*lk,2*math.sin(b*1.1),4*up_-3+13*lk),L=grip(a,'L',pp(t)+Q((0,0,1),yw)@V((.075,.0,.0)),along=(-.75,.65,-.05),out=.02,lift=-.012,fist=.32,roll=62,el=(1,-.3,-.5)),R=grip(a,'R',h,along=(mix(.35,.1,up_),mix(.95,.35,up_),mix(-.05,.75,up_)),out=.012,fist=.58,roll=mix(26,-14,up_),wrist=14*up_,el=(1,-.15,-.55)))
+        b=b_(t);h=V(hand(t));up_=ease((b-.35)/1.15)*(1-ease((b-2.35)/1.5))+ease((b-5.8)/1.)*(1-.4*look(b));lk=look(b);return dict(hips=(0,.10,0,0,0,-6),chest=(-6*ease((b-2.6)/1.2)*(1-ease((b-5.5)/.8)),1.5*math.sin(b*.9),-3+3*up_),head=(-7+14*lk*0+(-10)*lk,2*math.sin(b*1.1),4*up_-3+13*lk),L=onpalm(a,'L',pp(t)+Q((0,0,1),yw)@V((.035,.02,.0)),along=(-.72,.62,.10),face=(0,-.06,1),fist=.10,el=(1,-.35,-.75)),R=grip(a,'R',h,along=(mix(.35,.1,up_),mix(.95,.35,up_),mix(-.05,.75,up_)),out=.012,fist=.58,roll=mix(26,-14,up_),wrist=14*up_,el=(1,-.15,-.55)))
+    a.gaze=lambda t:(V(hand(t)),max(1-ease((b_(t)-1.1)/.6),ease((b_(t)-6.2)/.5)))
     D.Act(a,act);a.faces=lambda t:(lambda b:dict(smile=.55*(1-look(b)),open=.55*max(0,1-abs(b-1.45)/.4)+.16*abs(math.sin(b*2.4))*chew(b)+.5*max(0,1-abs(b-6.75)/.35)+.18*look(b),blink=.12+.85*max(0,1-abs(b-2.2)/.45),brow=.25+.7*look(b),wide=.55*look(b),squint=.2,cheek=.5*chew(b)))(b_(t))
-    g=A.Actor('granny',(-1.05,-1.05,gz(-1.05,-1.05)),D_(190),'f_sit_chair_idle_neutral_01',2.,own=True,smooth=True);S.dress(g,'granny','g',2);S.camp_chair((-1.05,-1.05,gz(-1.05,-1.05)),D_(190),S.CL['green']);g.faces=blinky(1,blink=.2,smile=.25);arms_only(g,lambda t:(lambda b:dict(head=(34*ease((b-4.6)/1.)-10*ease((b-6.6)/1.),0,6*ease((b-4.6)/1.))))(b_(t)))
+    g=A.Actor('granny',(-1.05,-1.05,gz(-1.05,-1.05)),D_(190),'f_sit_chair_idle_neutral_01',2.,own=True,smooth=True);S.dress(g,'granny','g',2);S.camp_chair((-1.05,-1.05,gz(-1.05,-1.05)),D_(190),S.CL['green']);g.faces=blinky(1,blink=.1,smile=.25);g.gaze=lambda t:(V(go.path(t)[0])+V((0,0,.62)),ease((b_(t)-4.4)/.6)*(1-ease((b_(t)-7.2)/.6)));arms_only(g,lambda t:(lambda b:dict(head=(34*ease((b-4.6)/1.)-10*ease((b-6.6)/1.),0,6*ease((b-4.6)/1.))))(b_(t)))
     liven([('Female_Adult_14',2.0,-2.8,200,'w','f_gestic_talk_neutral_01',2.),('Male_Adult_12',2.7,-3.2,165,'w','m_gestic_listen_accept_03',1.),('Male_Adult_08',-3.0,-3.0,176,'w'),('Female_Adult_04',-3.7,-3.4,196,'w'),('Male_Adult_17',4.4,-4.5,190,'h'),('Female_Adult_17',-5.6,-5.2,170,'w')],9)
     area((-2.2,2.6,3.0),(-.2,-1.1,.9),120,(1,.68,.42),1.4);area((3.2,-3.5,3.2),(0,-1.1,1.1),90,(1,.55,.25),1.);s.expo=1.6;s.steady=.3
     s.cam=lambda t:(lambda u:dict(loc=V((.36-.20*u,2.05-.36*u,1.12))+shake(t,.004),at=(-.10,-1.1,.92),lens=39,focus=(-.05,-1.0,1.05),stop=1.8))((t-t0)/(bar(13)-t0))
@@ -123,9 +131,10 @@ def coat(s):
     g=A.Actor('girl',(0,0,0),0,'f_idle_nervous_01',2.,own=True,smooth=True);tn=3.1;c1=A.clip('f_walk_neutral_02');sp=c1.len/(2.05*BEAT);v=c1.v*sp*g.leg/.923;g.play=[(0.,'f_idle_nervous_01',2.,1.),(t0+(tn+.1)*BEAT,'f_walk_neutral_02',0.,sp)];ya,yb=-52,168
     def path(t):
         b=b_(t);k=ease((b-tn+.9)/1.9);yaw=D_(ya+(yb-ya)*k);w=max(0,b-tn-.2);d=(w-.8*(1-math.exp(-w/.8)))*BEAT*v;a=D_(yb);x,y=P2[0]+math.sin(a)*d,P2[1]-math.cos(a)*d;return ((x,y,gz(x,y)),yaw)
-    g.path=mildpath(path);sh=lambda t,k:.006*math.sin(t*47+k)*(.6+.4*math.sin(t*5))
+    g.path=mildpath(path);sh=lambda t,k:.0045*math.sin(t*34+k)*(.6+.4*math.sin(t*5))
     def act(t):
         b=b_(t);no=26*math.sin((b-.3)*math.pi*.72)*ease(b/.6)*(1-ease((b-2.6)/.6));return crossed(hips=(sh(t,0),sh(t,1),0,0,0,2),chest=(0,0,4),head=(no,2.5*math.sin(b*1.3),-9*ease((b-2.3)/.7)+5))
+    m.gaze=lambda t:headtop(g,t,.08);g.gaze=lambda t:(headtop(m,t,.08),1-ease((b_(t)-2.2)/.7))
     arms_only(g,act);g.faces=lambda t:dict(angry=.8,frown=.75,squint=.4,blink=.16+.8*max(0,1-abs((t%2.3)-.12)/.10)+.6*ease((b_(t)-2.5)/.4)*(1-ease((b_(t)-3.6)/.5)),cheek=.35,up=.3)
     liven([('Male_Adult_17',-9.2,-7.0,130,'h','m_gestic_talk_neutral_02',2.),('Female_Adult_08',-8.6,-6.7,40,'w','f_gestic_listen_accept_02',1.),('Male_Adult_08',.4,-9.6,120,'w'),('Female_Adult_14',-1.4,-8.4,200,'w')])
     area((-1.6,-1.6,2.6),(-3.9,-4.4,.8),135,(1,.72,.46),1.5);area((-6.9,-5.4,2.3),(-4.2,-4.8,.8),60,(1,.55,.25),.8);area((-2.2,-7.4,2.6),(-3.8,-4.7,1.0),45,(.55,.70,1.),1.2);s.expo=1.7;s.steady=.35
@@ -167,20 +176,20 @@ def texters(L,k0,lowered=None,blue=5.2):
     """people and their phones. lowered(k, t): 0 is reading, 1 is arm down and eyes up"""
     o={}
     for k,(w_,x,y,yw,how) in enumerate(L):
-        fem='Female' in A.CAST.get(w_,w_);a=A.Actor(w_,(x,y,gz(x,y)),D_(yw),('f' if fem else 'm')+'_cell_phone_textmessage',5.+2.7*k,own=True,smooth=True);S.dress(a,w_,how,k+k0);texting(a,at=bar(20));snowcap(a,k);o[w_]=a
+        fem='Female' in A.CAST.get(w_,w_);a=A.Actor(w_,(x,y,gz(x,y)),D_(yw),('f' if fem else 'm')+'_cell_phone_textmessage',5.+2.7*k,own=True,smooth=True);S.dress(a,w_,how,k+k0);texting(a,at=bar(20));snowcap(a,k);a.gaze=lambda t,a=a:palmspot(a,t)[0]+V((0,0,.05));o[w_]=a
     return o
 def phones(s):
     """nobody is looking up"""
     Z.park(extra=False);t0=bar(19);t1=bar(21)
     o=texters([('Female_Adult_14',-2.3,-1.85,14,'w'),('Male_Adult_12',-1.62,-1.5,-12,'w'),('Female_Adult_17',-.98,-1.95,16,'w'),('boy',-.36,-2.05,-6,'h'),('Male_Adult_08',.26,-1.55,8,'w'),('Female_Adult_08',.92,-1.92,-16,'w'),('Male_Adult_17',1.6,-1.5,6,'h'),('Female_Adult_05',2.25,-1.9,-10,'w'),('Male_Adult_02',2.95,-1.4,4,'w'),('Female_Adult_12',-3.0,-1.3,8,'w')],20)
-    for k,(n,a) in enumerate(o.items()):a.faces=blinky(k,3.1,blink=.30,squint=.2,frown=.22);phonelight(s,a,5.2)
+    for k,(n,a) in enumerate(o.items()):a.faces=blinky(k,3.1,blink=.06,squint=.12,frown=.22);phonelight(s,a,5.2)
     crowd([('he',-4.6,1.6,190,'w'),('cop',5.9,.8,160,'')],k0=40);s.expo=1.75;s.steady=.3;area((-6,-6,4),(0,-1.6,1.2),25,(.5,.66,1.),3)
     def cam(t):
         u=(t-t0)/(t1-t0);x=-1.55+2.5*u;return dict(loc=V((x-.25,-4.55+.15*u,1.34))+shake(t,.003),at=(x+.10,-1.8,1.34),lens=50,focus=2.75,stop=3.2)
     s.cam=cam
 def palmspot(a,t,s_='R',up=.12):
     """where the hand is"""
-    a.rig=getattr(a,'rig',None) or D.Rig(a);q,l,r,at,yaw=a.compute(t);W,Pp=a.rig.fk(q,V(l),Q(r));h=Pp[a.rig.i[s_+' Hand']];z=Q((0,0,1),yaw);return V(at)+(z@h)*a.root.scale[0],z
+    a.rig=getattr(a,'rig',None) or D.Rig(a);q,l,r,at,yaw=a.body(t);W,Pp=a.rig.fk(q,V(l),Q(r));h=Pp[a.rig.i[s_+' Hand']];z=Q((0,0,1),yaw);return V(at)+(z@h)*a.root.scale[0],z
 def phonelight(s,a,e,k=None):
     """a phone lights the face that looks at it"""
     l=point((0,0,0),e,(.30,.52,1.),.05)
@@ -192,7 +201,7 @@ def apart(s):
     Z.park(extra=False);t0=bar(21);t1=bar(23);b_=lambda t:beat(t)-B(21);Z.bench((0,1.1,0),0,2.35)
     h=A.Actor('he',(-.83,1.02,0),D_(-30),'m_sit_chair_idle_neutral_01',4.,own=True,smooth=True);S.dress(h,'he','w',5);x=A.Actor('she',(.83,1.02,0),D_(30),'f_sit_chair_idle_neutral_02',7.,own=True,smooth=True);S.dress(x,'she','w',8)
     pk=lambda b:ease((b-3.2)/1.)*(1-ease((b-4.9)/1.));arms_only(x,lambda t:crossed(chest=(4,0,2),head=(18-34*pk(b_(t)+.0),-3,5+2*pk(b_(t)))));h.faces=blinky(2,2.4,frown=.4,blink=.2,squint=.2);x.faces=blinky(4,2.9,frown=.5,blink=.2,brow=.0,angry=.3)
-    pk2=lambda b:ease((b-5.0)/1.)*(1-ease((b-6.7)/1.));arms_only(h,lambda t:dict(head=(-16+36*pk2(b_(t)),3,7),chest=(0,0,6)));snowcap(h,1);snowcap(x,5)
+    pk2=lambda b:ease((b-5.0)/1.)*(1-ease((b-6.7)/1.));arms_only(h,lambda t:dict(head=(-16+36*pk2(b_(t)),3,7),chest=(0,0,6)));h.gaze=lambda t:(headtop(x,t,.08),pk2(b_(t)));x.gaze=lambda t:(headtop(h,t,.08),pk(b_(t)));snowcap(h,1);snowcap(x,5)
     look=mild(lambda t:keys(b_(t),[(-1,46),(.6,46),(1.9,-48),(3.1,-48),(4.4,46),(5.6,46),(6.7,0),(9,0)]),.10)
     g=P.Animal('beagle',(0,.35,gz(0,.35)),0,pose=lambda t:(lambda y:{'Neck1':(2*math.sin(t*2.1),0,y*.35),'Head':(-4+7*ease((b_(t)-6.6)/.8),y*.10+7*ease((b_(t)-6.7)/.8),y*.75),'Tail':(38,0,13*math.sin(t*4.2)*(1-.8*ease((b_(t)-6)/1.)))})(look(t)),lift=lambda t:(.002*math.sin(t*5.),0,0))
     crowd([('Female_Adult_12',-4.4,2.4,178,'h'),('Male_Adult_10',4.9,2.5,186,'w'),('Female_Adult_04',5.5,2.4,170,'w')],k0=50);s.expo=1.7;s.steady=.3;area((-2.6,-4.4,3.0),(0,1,.8),130,(1,.68,.42),1.5)
@@ -286,7 +295,7 @@ def spread3(s):
     t0=bar(35.75);b_=lambda t:beat(t)-B(35.75);Z.park(back=True,extra=False,moon=420);yw=D_(176);a=A.Actor('santa',(0,-1.15,gz(0,-1.15)),yw,'m_sit_chair_idle_relaxed_01',5.,own=True,smooth=True);P.santa_suit(a);S.camp_chair((0,-1.15,gz(0,-1.15)),yw,S.CL['red'],1.12);d=lambda b:.5+.5*math.cos(b*r360);sw=lambda b:math.sin(b*math.pi);R0=lambda x,f,u:V(a.where)+Q((0,0,1),yw)@V((x,-f,u))
     ck=P.M('cookie',(.42,.21,.07),.8,bump=(60,.8,.006));pl=P.lathe([(.001,0),(.07,.0),(.115,.016),(.118,.020),(.07,.006),(.001,.006)],P.M('plate',(.75,.75,.74),.2),n=34);pp=lambda w:R0(.10+.01*sw(b_(w)),.385,.815+.014*(1-d(b_(w))));s.every.append((pl,lambda w:(tuple(pp(w)),(D_(5),D_(-3+4*sw(b_(w))),yw))))
     for i in range(6):c=P.lathe([(.001,-.006),(.031,-.006),(.033,0),(.030,.006),(.001,.007)],ck,n=18);s.every.append((c,lambda w,i=i:(lambda u:(tuple(pp(w)+V((.052*math.cos(i*1.05),.052*math.sin(i*1.05),.018+.030*max(0,math.sin((u-.1*(i%2))*math.pi))*(.5+.25*(i%3))))),(D_(18*math.sin(u*math.pi)*((i%2)*2-1)),D_(12*math.sin(u*math.pi)),i)))((b_(w)+.25)%1)))
-    D.Act(a,lambda t:(lambda b:dict(hips=(.015*sw(b),.10+.012*d(b),-.012*(1-d(b)),0,3.5*sw(b),-6),chest=(2*sw(b),-5*sw(b),-5+3*d(b)),head=(-3*sw(b),6*sw(b),-3+4*d(b)),L=grip(a,'L',pp(t)+Q((0,0,1),yw)@V((.075,0,0)),along=(-.75,.65,-.05),out=.02,lift=-.012,fist=.32,roll=62,el=(1,-.3,-.5)),R=arm('w',.40,.22,.16+.18*(1-d(b)),(1.,-.1,-.5),1.)))(b_(t)));a.faces=lambda t:dict(blink=.35,smile=.9,open=.22,squint=.4,brow=.4,cheek=.5)
+    D.Act(a,lambda t:(lambda b:dict(hips=(.015*sw(b),.10+.012*d(b),-.012*(1-d(b)),0,3.5*sw(b),-6),chest=(2*sw(b),-5*sw(b),-5+3*d(b)),head=(-3*sw(b),6*sw(b),-3+4*d(b)),L=onpalm(a,'L',pp(t)+Q((0,0,1),yw)@V((.035,.02,.0)),along=(-.72,.62,.10),face=(0,-.06,1),fist=.10,el=(1,-.35,-.75)),R=arm('w',.40,.22,.16+.18*(1-d(b)),(1.,-.1,-.5),1.)))(b_(t)));a.faces=lambda t:dict(blink=.35,smile=.9,open=.22,squint=.4,brow=.4,cheek=.5)
     g=A.Actor('mom',(-1.05,-1.0,gz(-1.05,-1.)),D_(192),'f_sit_chair_idle_neutral_02',2.,own=True);X.winter(g,4);S.camp_chair((-1.05,-1.0,gz(-1.05,-1.)),D_(192),S.CL['blue']);g.faces=blinky(1,smile=.6,brow=.4);arms_only(g,lambda t:dict(head=(34,0,8)))
     liven([('Female_Adult_14',2.0,-2.8,200,'w','f_claphands_02',1.),('Male_Adult_12',2.7,-3.2,165,'w','m_claphands_01',1.),('Male_Adult_08',-3.0,-3.0,176,'w','m_gestic_laugh_low',1.)],9);k=area((-1.8,3.4,3.2),(0,-1.1,.9),190,(1,.60,.28),1.5);s.every.append(lambda w,t:setattr(k.data,'energy',190+20*math.sin(t*13)*math.sin(t*5)));s.expo=1.5;s.light=(.2,.13,.08)
     s.cam=lambda t:dict(loc=V((.30,1.78-.06*(t-t0),1.06))+shake(t,.003),at=(0,-1.1,.92),lens=42,focus=2.45,stop=2.0)
@@ -330,13 +339,19 @@ def dance(s):
         b=b_(t);x=spline([(-1,-3.0),(0,-2.85),(4,-.9),(8.5,1.9),(11,2.3),(16,1.0)],b)[0];u=ease((b-8.8)/6.6);return dict(loc=V((x+.35*(1-u),mix(-6.5,-11.2,u),mix(.95,2.05,u)))+shake(t,.005),at=(mix(x+.15,.8,u),mix(-2.0,2.5,u),mix(1.32,2.9,u)),lens=mix(28,24,u),focus=mix(4.0,9.0,u),stop=2.2,roll=1.6*math.sin(b*math.pi/8)*(1-u))
     s.cam=cam
 # ---- two ways of moving, one after the other
-def then(a,f0,f1,ts,fade=.9):
+def then(a,f0,f1,ts,fade=1.0):
+    """from one movement over into another. Which way round each joint turns is settled once, in the middle, so that no arm changes its mind on the way"""
+    M={}
     def f(q,l,r,t):
         e=ease((t-ts)/fade)
         if e<=0:return f0(q,l,r,t)
         x1=f1(q.copy(),l,r,t)
+        if not M:
+            tm=ts+.5*fade;i=max([j for j,g in enumerate(a.play) if g[0]<=tm] or [0]);b=a.raw(a.play[i],tm);a.rig=getattr(a,'rig',None) or D.Rig(a);x_=[g(b[0].copy(),b[1],b[2],tm) for g in(f0,f1)];p0,p1=[np.array(v[0]) for v in x_];M['r']=(p0,A.align(p1,p0));d=H_.facing(a,x_[0])-H_.facing(a,x_[1]);M['y']=(d+math.pi)%(2*math.pi)-math.pi
+        d=M['y']*(1-H_.smooth((t-ts-.5*fade)/(1.0+abs(M['y'])/.95)))
+        if abs(d)>1e-4:z=Q((0,0,1),d);x1=(x1[0],np.array(z@V([float(v) for v in x1[1]])),np.array(tuple(z@Q([float(v) for v in x1[2]]))))
         if e>=1:return x1
-        x0=f0(q.copy(),l,r,t);return A.slerp(np.array(x0[0]),np.array(x1[0]),e),np.array(x0[1])*(1-e)+np.array(x1[1])*e,A.slerp(np.array(tuple(x0[2])),np.array(tuple(x1[2])),e)
+        x0=f0(q.copy(),l,r,t);return A.glide(np.array(x0[0]),np.array(x1[0]),e,*M['r']),np.array(x0[1])*(1-e)+np.array(x1[1])*e,A.slerp(np.array(tuple(x0[2])),np.array(tuple(x1[2])),e)
     a.dance=f
 def hands(a,fn):
     """whatever the body does, the hands hold on to something"""
@@ -352,7 +367,7 @@ def every(s,name):
     k=[m for m in s.every if isinstance(m,tuple) and m[0].name.startswith(name)];s.every=[m for m in s.every if not (isinstance(m,tuple) and m[0].name.startswith(name))];return k
 def cast(n):return next(a for a in A.ALL if a.name==n)
 def slower(fn,t0,k):return lambda w:fn(t0+(w-t0)*k)
-_waltz,_up,_desert,_coast,_harbour,_pole,_curtain2,_sling,_gifts,_stomp,_water,_climb,typo2_0=waltz,up,desert,coast,harbour,pole,curtain2,sling,gifts,stomp,water,climb,typo2
+_waltz,_up,_desert,_coast,_harbour,_pole,_curtain2,_sling,_gifts,_stomp,_water,_climb,typo2_0,ember_0,tvs_0,sky_words_0,flower_0,dive_0=waltz,up,desert,coast,harbour,pole,curtain2,sling,gifts,stomp,water,climb,typo2,ember,tvs,sky_words,flower,dive
 def waltz(s):
     """music playing low. His partner is a mop"""
     _waltz(s);t0=bar(49);b_=lambda t:beat(t)-B(49);c=cast('cleaner');mp=every(s,'mop')[0][0];c.path=None;c.where=(-.20,2.65,0);yw=lambda t:D_(-34+15*b_(t)+4*math.sin(b_(t)*math.pi/2));c.path=mildpath(lambda t:((-.22+.10*math.sin(b_(t)*math.pi/2),2.65,0),yw(t)),.1);H_.Perform(c,[(-99,'m_x55_02',.6+((B(49)+99)*0),1.)]);P_=c.dance;P_.S=[(B(49)-2,'m_x55_02',1.2,.92)+P_.S[0][4:]];sw=lambda t:math.sin(b_(t)*math.pi/2-.5)
@@ -385,29 +400,29 @@ def coast(s):
     s.cam=cam
 def harbour(s):
     """a line of fishermen and one long swaying line of fish"""
-    _harbour(s);t0=bar(54);t1=bar(56);b_=lambda t:beat(t)-B(54);F_=[m[0] for m in every(s,'fish')];N_=6;dx=1.06;X0=-3.05;yf=-.83;men=[a for a in A.ALL if isinstance(a,A.Actor)][:N_]
-    for k,a in enumerate(men):a.where=(X0+k*dx,-.36,0);a.yaw=0.;a.play=[(0.,'m_idle_neutral_0%d'%(1+k),k*1.7,1.)]
+    _harbour(s);t0=bar(54);t1=bar(56);b_=lambda t:beat(t)-B(54);F_=[m[0] for m in every(s,'fish')];dx=1.06;X0=-3.05+dx;yf=-.83;men=[(k-1,a) for k,a in enumerate([a for a in A.ALL if isinstance(a,A.Actor)][:6])];print('fish',len(F_),flush=True)
+    for k,a in men:a.where=(X0+k*dx,-.36,0);a.yaw=0.;a.play=[(0.,'m_idle_neutral_0%d'%(2+k),(k+1)*1.7,1.)]
     def sw(k,b):
         """-1: turned to the one who gives, 1: turned to the one who takes"""
         h=math.floor(b/2);u=b/2-h;c=-math.cos(ease(u)*math.pi*.5+u*math.pi*.5);return c if (k+h)%2==0 else -c
     def at(k,b):
         x=sw(k,b);h=math.floor(b/2);full=(k+h)%2==0;return V((X0+k*dx+.5*dx*x,yf-.05*(1-x*x),1.05+(.07 if full else -.03)*(1-x*x)))
-    BL=4.;last=N_-1;rise=lambda b:ease((b-BL-.9)/2.2)
+    BL=4.;last=4;rise=lambda b:ease((b-BL-.9)/2.2)
     def lastat(b):
         g=at(last-1,BL-1e-3);c=V((X0+last*dx,yf+.12,1.16));u=V((X0+last*dx,-.60,2.10));return g.lerp(c,ease((b-BL)/1.2)).lerp(u,rise(b))
     def fish(j):
         def f(w):
             b=b_(w);h=math.floor(b/2);k=h+2*j
             if j==JL and b>=BL:p=lastat(b);return (tuple(p),(D_(-8+4*math.sin(w*7)),D_(-10*rise(b)),D_(3*math.sin(w*2))),1.12)
-            if k<0 or k>=last or (j!=JL and k>=last-1 and 0):return ((0,0,-9),(0,0,0),1.)
-            x=sw(k,b);return (tuple(at(k,b)),(D_(-6+5*math.sin(w*8+j)),D_(3*math.sin(w*3+j)),D_(16*x)),1.12)
+            if k<-1 or k>=last:return ((0,0,-9),(0,0,0),1.)
+            x=sw(k,b);return (tuple(at(k,b)-V((.10,0,.50))*((1-ease((b/2-h)/.30)) if k<0 else 0)),(D_(-6+5*math.sin(w*8+j)),D_(3*math.sin(w*3+j)),D_(16*x)),1.12)
         return f
-    JL=(last-1-1)//2;JL=next(j for j in range(-6,6) if (1+2*j)==last-1) if any((1+2*j)==last-1 for j in range(-6,6)) else 0
+    JL=1                                            # this one is between the last two when the music lifts
     for i,o in enumerate(F_):
         j=JL-i
         if i<7:s.every.append((o,fish(j)))
         else:o.location=(0,0,-9)
-    for k,a in enumerate(men):
+    for k,a in men:
         def hold_(t,k=k,a=a):
             b=b_(t);p=lastat(b) if k==last and b>=BL else at(k,b) if k<last else V((X0+last*dx-.42*ease((b-BL+1.7)/1.5),yf+.1,1.04));r_=rise(b) if k==last else 0;x=sw(k,b) if k<last else -ease((b-BL+1.7)/1.5)*(1-ease((b-BL)/1.2));al=(-.12,.90,.20) if r_<.5 else (0,.15,1.)
             return dict(hips=(.05*x,0,.02+.015*(1-x*x),13*x,-3*x,3-5*r_),chest=(20*x,3*x,3-9*r_),head=(16*x,0,5-22*r_),L=grip(a,'L',p+V((.13,.02,-.05)),along=al,out=.0,fist=.28,roll=70*(1-r_),el=(1,-.35,-.5)),R=grip(a,'R',p+V((-.13,.02,-.05)),along=al,out=.0,fist=.28,roll=70*(1-r_),el=(1,-.35,-.5)),fL=(W_+.03,.02,0,14,8*max(0,-x)),fR=(-W_-.03,.02,0,-14,8*max(0,x)))
@@ -438,7 +453,7 @@ def then_cheer(a,k,ts,seg=None):
     f0=a.dance or (lambda q,l,r,t:(q,l,r));c=seg or CHEERS_M[k%5];H_.Perform(a,[(beat(ts)-.6,c[0]+('~' if k%2 else ''),c[1],1.)],fade=.01);f1=a.dance;then(a,f0,f1,ts,.75)
 def sling(s):
     """presents, by air. Eight people and one good idea"""
-    _sling(s);t0=bar(59);b_=lambda t:beat(t)-B(59);tr=t0+5.7*BEAT;rel=t0+(tr-t0)*.42;pc,pf=next(m for m in s.every if isinstance(m,tuple) and m[0].name.startswith('pouch'));py=lambda w:pf(min(w,rel))[0][1];PL={'Fire_Male_06':(-.56,.40,None),'Fire_Male_01':(.56,.40,None),'boy':(.0,.52,None),'driver':(-.68,1.05,'Fire_Male_06'),'works1':(.68,1.05,'Fire_Male_01'),'girl':(.02,1.10,'boy'),'cop':(-.60,1.70,'driver'),'dad':(.60,1.72,'works1')};back=lambda w:.42*ease((w-rel)/.55)
+    _sling(s);t0=bar(59);b_=lambda t:beat(t)-B(59);tr=t0+5.7*BEAT;rel=t0+(tr-t0)*.42;pc,pf=next(m for m in s.every if isinstance(m,tuple) and m[0].name.startswith('pouch'));py=lambda w:pf(min(w,rel))[0][1];PL={'Fire_Male_06':(-.525,.36,None),'Fire_Male_01':(.525,.36,None),'boy':(.0,.52,None),'driver':(-.68,1.05,'Fire_Male_06'),'works1':(.68,1.05,'Fire_Male_01'),'girl':(.02,1.10,'boy'),'cop':(-.60,1.70,'driver'),'dad':(.60,1.72,'works1')};back=lambda w:.42*ease((w-rel)/.55)
     for k,(n,(x,dy,fr)) in enumerate(PL.items()):
         a=cast(n);kid=n in('boy','girl');h=a.leg/.895;a.path=mildpath(lambda t,x=x,dy=dy,k=k:((x,py(t)-dy-back(t)*(1+.12*(k%3)),gz(x,py(t)-dy)),D_(180+(5 if x<0 else -5 if x>.1 else 0))),.05)
         def act(t,a=a,k=k,h=h,kid=kid,fr=fr,x=x):
@@ -446,7 +461,8 @@ def sling(s):
             for sd,sg in(('L',-1),('R',1)):      # they face us: their left is on the other side
                 if fr:q=cast(fr).path(t)[0];p=V((q[0]+sg*.155,q[1]-.02,q[2]+(1.02 if fr!='boy' else .80)));al=(-.10,.97,.05)
                 elif n=='boy' or kid:p=V((sg*.10,py(t)-.03,.70));al=(-.1,.95,.2)
-                else:s_=-1 if x<0 else 1;p=V((s_*.385+(-s_*.03 if sg*s_<0 else 0),py(t)-.02,.90+(.14 if sg*s_<0 else -.12)));al=(-.2 if sg*s_>0 else .2,.95,.0)
+                else:s_=-1 if x<0 else 1;p=V((s_*.325,py(t)-.030,.90+(.15 if sg*s_<0 else -.13)))
+                if not fr and not kid:o[sd]=onpalm(a,sd,p,t,along=(s_*.80,.60,.0),face=(0,-1,0),fist=.34,el=(1,-.35,-.6));continue
                 o[sd]=grip(a,sd,p,t,along=al,out=.0,fist=.9,el=(1,-.35,-.6))
             return dict(hips=(.015*st,-.15,.13*h,0,1.5*st,-15),chest=(2*st,0,6),head=(3*st,0,11),fL=(.17,.20,.0,10,0),fR=(-.17,-.02,0,-10,0),**o)
         D.Act(a,act);a.soft=.05;then_cheer(a,k,rel+.02);a.faces=lambda t,k=k:(lambda f:dict(angry=.45*(1-f),frown=.35*(1-f),squint=.5*(1-f)+.2,open=.18+.5*f,wide=.5*f,brow=.7*f,blink=.12*(1-f),smile=.3+.5*f))(ease((t-rel)/.3))
@@ -486,7 +502,7 @@ def teen(s):
     s.cam=cam
 def headpoint(a,p,t):
     """where a point of the head is in the room. p: centimetres, in the space hats are cut in"""
-    a.rig=getattr(a,'rig',None) or D.Rig(a);q,l,r,at,yaw=a.compute(t);W,Pp=a.rig.fk(q,V(l),Q(r));i=a.rig.i['Head'];b=a.arm.data.bones['Bip01 Head'];B_=a.me.matrix_parent_inverse@a.me.matrix_basis;rel=(B_@V(tuple(p))-b.head_local)*.01;w=W[i]@(b.matrix_local.to_quaternion().inverted()@rel)+Pp[i];return V(at)+(Q((0,0,1),yaw)@w)*a.root.scale[0]
+    a.rig=getattr(a,'rig',None) or D.Rig(a);q,l,r,at,yaw=a.body(t);W,Pp=a.rig.fk(q,V(l),Q(r));i=a.rig.i['Head'];b=a.arm.data.bones['Bip01 Head'];B_=a.me.matrix_parent_inverse@a.me.matrix_basis;rel=(B_@V(tuple(p))-b.head_local)*.01;w=W[i]@(b.matrix_local.to_quaternion().inverted()@rel)+Pp[i];return V(at)+(Q((0,0,1),yaw)@w)*a.root.scale[0]
 def floating(a,objs,off):
     """something worn that is not on yet. off(t): centimetres right, back, up from where it belongs, and a tilt"""
     out=[]
@@ -504,9 +520,10 @@ def warm(s):
     def her(t):
         q,l=k(t),lean(t);o={}
         for sd,sg in(('L',-1),('R',1)):
-            p0=V((gx+sg*.105,gy+.055,zz+1.135));p1=V((gx-sg*(.085 if sd=='L' else .115),gy+.215,zz+(1.02 if sd=='L' else .965)));p=p0.lerp(p1,q)+V((sg*.05,.05,0))*math.sin(q*math.pi);o[sd]=grip(m,sd,p,along=(mix(-.25,-.90,q),mix(.90,.42,q),mix(-.30,-.10,q)),out=.0,fist=mix(.6,.22,q),el=(1.,-.05,-.35),roll=mix(0,18,q))
+            v=-sg;p0=V((gx+sg*.105,gy+.060,zz+1.150));p1=V((gx-sg*(.120 if sd=='L' else .150),gy+(.205 if sd=='L' else .180),zz+(1.035 if sd=='L' else .955)));p=p0.lerp(p1,q)+V((sg*.05,.05,0))*math.sin(q*math.pi)
+            o[sd]=onpalm(m,sd,p,along=(mix(-.35*v,-.93*v,q),mix(.90,-.10,q),mix(-.25,-.34,q)),face=(mix(-.55*v,-.10*v,q),mix(-.10,-1.,q),mix(-.80,-.05,q)),fist=mix(.45,.36,q),el=(1.,-.05,-.35))
         return dict(hips=(-.02*q,.06+.05*q,.085+.055*q,0,-2*q,10+5*q),chest=(-3*q,-3*q,10+4*q),head=(-3*l,-10*l,14-7*l),fL=(.17,-.12,0,10,0),fR=(-.15,.02,0,-10,0),**o)
-    D.Act(m,her);m.faces=lambda t:dict(blink=.35+.5*lean(t),smile=.35+.45*lean(t),squint=.2,brow=.15)
+    m.gaze=lambda t:headtop(g,t,.06);D.Act(m,her);m.faces=lambda t:dict(blink=.12+.72*lean(t),smile=.35+.45*lean(t),squint=.2,brow=.15)
     def child(t):
         q,l=k(t),lean(t);return dict(hips=(0,-.02*l,0,0,0,-2*l),chest=(0,1.5*l,5-8*l),head=(5*l,8*l,15-22*l),L=dict(at=('r',mix(.17,-.02,q),mix(.10,.235,q),mix(.66,.985,q)),el=(1,-.3,-.6),fist=.35,roll=0),R=dict(at=('r',mix(.17,.02,q),mix(.10,.225,q),mix(.66,.945,q)),el=(1,-.3,-.6),fist=.35,roll=0))
     arms_only(g,child);g.faces=lambda t:(lambda q,l:dict(blink=max(.18+.0*q,.90*ease((b_(t)-1.9)/.9)),brow=.35*q*(1-l)+.2,smile=.10*q+.65*l,frown=.40*(1-q),squint=.1+.2*l,cheek=.5*l))(k(t),lean(t))
@@ -528,6 +545,7 @@ def chair(s):
     m=A.Actor('man',(mx,my,gz(mx,my)),D_(-62),'m_walk_slow_01',0.,own=True,smooth=True);hires(m);X.coat(m,(.05,.06,.075),'slate','wool',20,1.6);X.scarf(m,(.11,.115,.125),'grey',seed=5);c1=A.clip('m_walk_slow_01');v=c1.v*m.leg/.895;m.play=[(0.,'m_idle_breathe_01',2.,1.),(t0+1.9*BEAT,'m_walk_slow_01',.1,1.)]
     def way(t):
         w=max(0,(b_(t)-2.0))*BEAT;d=(w-.7*(1-math.exp(-w/.7)))*v;y_=D_(-62);x,y=mx+math.sin(y_)*d,my-math.cos(y_)*d;return ((x,y,gz(x,y)),y_)
+    a.gaze=lambda t:((V((cx,cy,cz+.70)),1.) if b_(t)<1.55 else (headtop(m,t,.08),ease((b_(t)-1.6)/.6)));m.gaze=lambda t:((V((cx,cy,cz+.55)),1.) if b_(t)<2.9 else (headtop(a,t,.08),ease((b_(t)-2.9)/.5)))
     m.path=mildpath(way);up_=mild(lambda t:ease((b_(t)-1.5)/1.3),.08);arms_only(m,lambda t:dict(chest=(0,0,5*(1-up_(t))),head=(3*(1-up_(t)),0,18-19*up_(t))));m.faces=lambda t:dict(brow=.6*up_(t),smile=.55*ease((b_(t)-2.5)/1.3),blink=max(.15,.92*max(0,1-abs(b_(t)-1.6)/.25)),open=.08*up_(t))
     E.lamp(2.6,-3.4,3.5,42);area((-1.6,1.4,2.6),(-.3,-1.6,1.),70,(1,.66,.38),1.2);area((2.6,.6,2.8),(1.4,-2.4,1.3),60,(1,.68,.42),1.);area((0,-5.2,3.),(0,-1.8,1.2),60,(.50,.66,1.),1.6);s.expo=1.5;s.lamps=[(2.6,-3.4,3.5)];s.steady=.3
     s.cam=lambda t:(lambda u:dict(loc=V((.62-.10*u,2.15-.22*u,1.22))+shake(t,.003),at=(.50+.05*u,-1.9,1.0),lens=36,focus=mix(3.75,4.2,ease((b_(t)-1.6)/1.2)),stop=2.2))((t-t0)/(t1-t0))
@@ -544,6 +562,7 @@ def hat(s):
         for sd,sg in(('L',-1),('R',1)):      # he faces us, she stands at his side: her left hand is behind, her right in front
             p=brim(t,-1)+V((.05,(.11 if sd=='R' else -.11),0));h=grip(g,sd,p,along=(-.10,.95,.12),out=.0,fist=.6,el=(1,-.2,-.5));h['at']=('r',)+tuple(mix(u,v,q) for u,v in zip(h['at'][1:],(.155,.19,.93) if 1 else 0));h['fist']=mix(.6,.35,q);o[sd]=h
         return dict(hips=(0,.03*(1-q),0,0,0,5*(1-q)),chest=(0,0,6*(1-q)-2*q),head=(0,5*q,7+3*q),**o)
+    g.gaze=lambda t:headtop(a,t,.12);a.gaze=lambda t:(headtop(g,t,.08),ease((b_(t)-2.7)/.7))
     arms_only(g,give);g.faces=lambda t:dict(smile=.55+.4*letgo(t),open=.12,blink=max(.12,max(0,1-abs(b_(t)-2.6)/.2)),brow=.3,squint=.2,cheek=.3+.3*letgo(t))
     gr=A.Actor('granny',(1.05,-1.05,gz(1.05,-1.05)),D_(168),'f_sit_chair_idle_neutral_01',2.,own=True);P.tracksuit(gr);S.camp_chair((1.05,-1.05,gz(1.05,-1.05)),D_(168),S.CL['green']);gr.faces=blinky(2,smile=.7,squint=.3);arms_only(gr,lambda t:dict(head=(-30-6*ease(b_(t)/2.),0,2)))
     liven([('he',2.35,-2.5,196,'w'),('she',2.78,-2.42,186,'w'),('Male_Adult_08',-3.0,-3.0,176,'w'),('Female_Adult_04',-3.6,-2.9,190,'w')],9);P.Animal('goose',(-1.45,-.35,gz(-1.45,-.35)),D_(150),pose=lambda t:{'Head':(4*math.sin(t*1.3),0,-20+10*math.sin(t*1.6)),'Neck1':(3*math.sin(t*1.3),0,0)})
@@ -558,21 +577,15 @@ def sky(s):
     s.cam=lambda t:(lambda u:dict(loc=V((.15,-7.2-1.7*ease(u),1.25+1.4*ease(u)))+shake(t,.005),at=(0,240,68+12*u),lens=21,focus=8.4,stop=3.2))((t-t0)/(t1-t0))
 def sky2(s):
     """arm in arm, and nobody looks at a phone"""
-    t0=bar(74.25);t1=bar(75);b_=lambda t:beat(t)-B(74.25);Z.park(back=True,extra=False,moon=200);sy=lambda t:math.sin((beat(t)-B(74.25))*math.pi/2+.4);Y0=.45;X3={'granny':.64,'man':.10,'dad':-.50}
-    m=A.Actor('man',(X3['man'],Y0,gz(X3['man'],Y0)),D_(180),'m_idle_breathe_01',3.,own=True,smooth=True);X.coat(m,(.05,.06,.075),'slate','wool',20,1.6);X.scarf(m,(.11,.115,.125),'grey',seed=5);g=A.Actor('granny',(X3['granny'],Y0-.02,gz(X3['granny'],Y0)),D_(184),'f_idle_breathe_01',1.,own=True,smooth=True);P.tracksuit(g);d=A.Actor('dad',(X3['dad'],Y0-.02,gz(X3['dad'],Y0)),D_(176),'m_idle_breathe_02',2.,own=True,smooth=True);S.dress(d,'dad','d',1);[hires(x) for x in(m,g,d)];zt=lambda a:a.where[2]+1.40*a.leg/.895
-    base=lambda t,k:dict(hips=(-.045*sy(t),0,.012+.010*(.5-.5*math.cos(beat(t)*math.pi)),0,4*sy(t),0),chest=(0,2.5*sy(t),-3),fL=(W_*.8,0,0,10,0),fR=(-W_*.8,0,0,-10,0))
-    sway=lambda t:V((.045*sy(t),0,0));over=lambda a,b,far:V((b.where[0]+far,b.where[1]-.10,zt(b)+.03))
-    # they face us: a left hand is on the right side of the picture
-    D.Act(g,lambda t:dict(base(t,0),head=(-14+8*math.sin(b_(t)*.8),4*sy(t),-14),L=dict(at=('r',.20,.16,.84),el=(1,-.5,-.4),fist=.35),R=dict(at=('r',.20,.16,.84),el=(1,-.5,-.4),fist=.35)))
-    D.Act(d,lambda t:dict(base(t,1),head=(12+6*math.sin(b_(t)*.7+1),4*sy(t),-13),L=dict(at=('r',.20,.16,.86),el=(1,-.5,-.4),fist=.35),R=dict(at=('r',.20,.16,.86),el=(1,-.5,-.4),fist=.35)))
-    D.Act(m,lambda t:dict(base(t,2),head=(10*math.sin(b_(t)*.9-.6),4*sy(t),-9-5*ease(b_(t)/1.5)),L=grip(m,'L',V((X3['dad']+.10,Y0+.10,1.02)),along=(.1,.4,-.9),out=.03,fist=.3,el=(1,-.4,-.4)),R=grip(m,'R',V((X3['granny']-.10,Y0+.10,.98)),along=(.1,.4,-.9),out=.03,fist=.3,el=(1,-.4,-.4))))
-    # arms over his shoulders
-    def arm_over(a,s_,far,k):
-        f0=a.dance.fn
-        def f(t):
-            o=f0(t);p=over(a,m,far)+sway(t);o[s_]=grip(a,s_,p,along=(-.75,-.10,-.65) if 1 else 0,out=.0,fist=.18,el=(.9,.35,.15),roll=0);return o
-        a.dance.fn=f
-    sideof=lambda a:'L' if local(a,m.where)[0]>0 else 'R';arm_over(g,sideof(g),-.16,0);arm_over(d,sideof(d),.16,1)
+    t0=bar(74.25);t1=bar(75);b_=lambda t:beat(t)-B(74.25);Z.park(back=True,extra=False,moon=200);sy=lambda t:math.sin((beat(t)-B(74.25))*math.pi/2+.4);Y0=.45;X3={'granny':.58,'man':.10,'dad':-.62}
+    m=A.Actor('man',(X3['man'],Y0,gz(X3['man'],Y0)),D_(180),'m_idle_breathe_01',3.,own=True,smooth=True);X.coat(m,(.05,.06,.075),'slate','wool',20,1.6);X.scarf(m,(.11,.115,.125),'grey',seed=5);g=A.Actor('granny',(X3['granny'],Y0-.02,gz(X3['granny'],Y0)),D_(184),'f_idle_breathe_01',1.,own=True,smooth=True);P.tracksuit(g);d=A.Actor('dad',(X3['dad'],Y0-.06,gz(X3['dad'],Y0)),D_(168),'m_idle_breathe_02',2.,own=True,smooth=True);S.dress(d,'dad','d',1);[hires(x) for x in(m,g,d)];zt=lambda a:a.where[2]+1.40*a.leg/.895
+    base=lambda t,k:dict(hips=(-.040*sy(t),0,.012+.010*(.5-.5*math.cos(beat(t)*math.pi)),0,3.5*sy(t),0),chest=(0,2.5*sy(t),-3),fL=(W_*.8,0,0,10,0),fR=(-W_*.8,0,0,-10,0))
+    D.Act(m,lambda t:dict(base(t,2),head=(10*math.sin(b_(t)*.9-.6),4*sy(t),-9-5*ease(b_(t)/1.5)),R=dict(at=('p',.055,.215,.115),el=(1.,-.35,-.75),fist=.42,wrist=8,roll=20)))
+    # dad's hand lies on his shoulder, granny has taken his arm
+    shd=lambda t:joint(m,t,'L UpperArm')+V((.015,-.012,.062));elb=lambda t:joint(m,t,'R Forearm')
+    D.Act(d,lambda t:dict(base(t,1),head=(12+6*math.sin(b_(t)*.7+1),4*sy(t),-13),R=onpalm(d,'R',shd(t),along=(.72,.62,-.30),face=(.10,.12,-1.),fist=.26,el=(.75,-.95,-.15))))
+    D.Act(g,lambda t:dict(base(t,0),head=(-10+6*math.sin(b_(t)*.8),4*sy(t)-7*ease(b_(t)/1.6),-13),R=onpalm(g,'R',elb(t)+V((-.012,.045,.075)),along=(.86,.18,.22),face=(.25,-1.,-.12),fist=.30,el=(1.,.05,-.80)),L=onpalm(g,'L',elb(t)+V((.02,.052,-.035)),along=(-.20,.90,.10),face=(-.9,-.2,.3),fist=.45,el=(.8,-.6,-.7))))
+    for q in(m,g,d):q.gaze=lambda t:V((0,60,32))
     m.faces=lambda t:dict(smile=.55+.9*ease(b_(t)/1.6),open=.08+.14*ease((b_(t)-1.)/1.),squint=.30,cheek=.6*ease(b_(t)/1.5),blink=.10+.88*max(0,1-abs(b_(t)-1.1)/.18),brow=.5);g.faces=lambda t:dict(smile=1.,open=.30+.08*math.sin(t*4),squint=.35,brow=.5,blink=.05);d.faces=lambda t:dict(smile=.9,open=.22,brow=.45,blink=.06+.9*max(0,1-abs(b_(t)-2.1)/.18),squint=.25)
     o=liven([('mom',-1.45,-.55,176,'w'),('cop',1.75,-.5,186,''),('teen',-2.2,-.2,170,''),('Female_Adult_04',2.5,-.3,190,'w')],5)
     for k,(n,p) in enumerate(o.items()):H_.Perform(p,[(-99,('f_claphands_02','m_claphands_01','m_cheer_01','f_cheer_01')[k],1.,1.)]);P_=p.dance;P_.S=[(B(74),)+P_.S[0][1:]]
@@ -627,7 +640,7 @@ def fz3(s):
     """THE WATER WORKS"""
     Z.street(shop=False);T0_=bar(76.25);b_=lambda t:beat(t)-B(76.25);caption(s,T0_+1.3*BEAT,None,['THE WATER WORKS','ARE HELPING POLICE WITH THEIR ENQUIRIES'],size=.088);s.steady=.25
     for k,(w_,x) in enumerate((('works1',-.62),('works2',.62))):
-        a=A.Actor(w_,(x,-1.2,0),D_(6-12*k),'m_idle_nervous_0%d'%(1+k),2.,own=True,smooth=True);arms_only(a,lambda t,k=k:(lambda q:dict(chest=(0,0,-1),head=(14*math.sin(b_(t)*1.2+k*2)*(1-.5*q),3-6*k,-2+4*q),L=arm('w',.30,.12,mix(-.75,.52,q),(.9,.0,-.7),.08),R=arm('w',.30,.12,mix(-.75,.52,q),(.9,.0,-.7),.08)))(ease((b_(t)+.5-.25*k)/1.2)));a.faces=lambda t,k=k:dict(smile=.7-.55*k,brow=.75,wide=.3+.35*k,blink=.05,squint=0)
+        a=A.Actor(w_,(x,-1.2,0),D_(6-12*k),'m_idle_nervous_0%d'%(1+k),2.,own=True,smooth=True);up=mild(lambda t,k=k:ease((b_(t)+.7-.30*k)/1.9),.07);arms_only(a,lambda t,k=k,up=up:(lambda q:dict(chest=(0,0,-1),head=(14*math.sin(b_(t)*1.2+k*2)*(1-.5*q),3-6*k,-2+4*q),**{sd:arm('w',.26+.05*q+.34*math.sin(q*math.pi),.10+.05*q+.30*math.sin(q*math.pi),mix(-.80,.50,q),(.9,.0,-.7),.08) for sd in 'LR'}))(up(t)));a.faces=lambda t,k=k:dict(smile=.7-.55*k,brow=.75,wide=.3+.35*k,blink=.05,squint=0)
     c=A.Actor('cop',(1.72,-1.55,0),D_(58),'m_documents_note',3.,own=True,smooth=True);P.hold(c,'L','pad',P.cuboid((0,3,1.8),(8,12,.8)),P.M('pad',(.85,.82,.70),.8));P.hold(c,'R','pen',P.cyl(.35,.35,-3,10,8),P.M('pen',(.02,.05,.3),.3),(3,3,2.),Q((0,1,0),D_(60)))
     P.lathe([(.001,0),(.28,0),(.285,.45),(.285,.88),(.001,.88)],P.M('barrel',(.05,.13,.30),.35,.2),(-1.72,-1.0,0),36);P.lathe([(.29,.28),(.29,.60)],P.M('band_',(.80,.70,.45),.6),(-1.72,-1.0,0),36,cap=False)
     r_=area((-4.6,-4.2,1.9),(0,-1.2,1.2),0,(1,.05,.05),.5);bl=area((4.6,-4.0,1.9),(0,-1.2,1.2),0,(.08,.16,1.),.5);s.every.append(lambda w,t:[setattr(r_.data,'energy',600*(.12+(.5+.5*math.sin(t*7.5))**2)),setattr(bl.data,'energy',950*(.12+(.5-.5*math.sin(t*7.5))**2))]);area((0,-5.6,3.4),(0,-1.2,1.2),95,(1,.80,.62),1.4);s.hazeon=False;s.lamps=[];s.expo=1.4;s.cam=lambda t:dict(loc=V((0,-4.9,1.34))+shake(t,.003),at=(.10,-1.2,1.12),lens=34,focus=3.6,stop=2.6)
@@ -643,7 +656,7 @@ def stomp(s):
     _stomp(s);a=cast('Construction_Male_04');a.free=True;a.soft=.045;s.steady=.12
 def climb(s):
     """up, past everybody's windows, without a cut. Slow enough to look in"""
-    _climb(s);t0=bar(26.5);b_=lambda t:beat(t)-B(26.5);bt=lambda b:float(spline([(-2,-.6),(0,.74),(5.9,4.72),(7.6,6.75),(10,9.2),(12,10.2)],b)[0]);ck=lambda t:t0+bt(b_(t))*BEAT;s.clock=ck;c0,m0=s.cam,s.mid;s.cam=lambda t:c0(ck(t));s.mid=lambda sh,im,z,M,ppm,t,w:m0(sh,im,z,M,ppm,ck(t),w);s.steady=.04
+    _climb(s);t0=bar(26.5);b_=lambda t:beat(t)-B(26.5);bt=lambda b:float(spline([(-2,-.6),(0,.74),(5.9,4.72),(7.6,6.75),(10,9.2),(12,10.2)],b)[0]);ck=lambda t:t0+bt(b_(t))*BEAT;s.clock=ck;c0,m0=s.cam,s.mid;s.cam=lambda t:c0(ck(t));s.mid=lambda sh,im,z,M,ppm,t,w:m0(sh,im,z,M,ppm,ck(t),w);s.steady=.10;go=next(a for a in A.ALL if isinstance(a,P.Animal));go.path=mildpath(go.path,.11)
     for a in A.ALL:
         if a.name.startswith('Construction_Male'):a.free=True
     f0=4.2;fh=3.05;cu=[P.M('cu%d'%i,c,.9,sheen=.3) for i,c in enumerate(((.42,.05,.05),(.75,.72,.62),(.06,.22,.26),(.50,.30,.34),(.30,.20,.05)))];fr=P.M('frame',(.20,.11,.05),.45);pics=((.55,.30,.12),(.10,.25,.45),(.45,.12,.10),(.15,.35,.18),(.60,.48,.20))
@@ -706,7 +719,7 @@ def typo2(s):
     e=P.empty((0,0,0),0,'clipb');P.box((0,0,0),(.23,.32,.007),P.M('clip',(.22,.11,.05),.6),parent=e,bev=.003);P.box((0,-.008,.0045),(.205,.28,.002),P.M('sheet',(.8,.8,.78),.8),parent=e);P.box((0,.145,.009),(.09,.03,.014),P.M('steel',(.5,.5,.52),.25,1.),parent=e,bev=.003)
     for i in range(7):P.box((-.005,.085-.030*i,.006),(.15-.02*(i%3),.004,.0006),P.M('ink',(.05,.05,.12),.7),parent=e)
     at=lambda w:R0(.02,.285,1.13+.004*math.sin(w*1.7));s.every.append((e,lambda w:(tuple(at(w)),(D_(48),0,a.yaw+math.pi),1.)));edge=lambda sg:lambda t:V(at(t))+Q((0,0,1),a.yaw)@V((sg*.118,.055,-.06))
-    arms_only(a,lambda t:(lambda q:dict(head=(-16*q,0,22-46*q),chest=(-3*q,0,6-7*q),L=grip(a,'L',edge(1)(t),along=(-.12,.80,.35),out=.02,fist=.55,el=(1,-.3,-.6),roll=30),R=grip(a,'R',edge(-1)(t),along=(-.12,.80,.35),out=.02,fist=.55,el=(1,-.3,-.6),roll=30)))(lk(t)));a.faces=lambda t:dict(blink=.1+.85*max(0,1-abs(b_(t)-1.85)/.2),wide=.5*lk(t),brow=.7*lk(t),open=.22*lk(t),frown=.5*(1-lk(t)),squint=.3*(1-lk(t)));s.steady=.3
+    arms_only(a,lambda t:(lambda q:dict(head=(-16*q,0,22-46*q),chest=(-3*q,0,6-7*q),L=grip(a,'L',edge(1)(t),along=(-.12,.80,.35),out=.02,fist=.55,el=(1,-.3,-.6),roll=30),R=grip(a,'R',edge(-1)(t),along=(-.12,.80,.35),out=.02,fist=.55,el=(1,-.3,-.6),roll=30)))(lk(t)));a.gaze=lambda t:(V(at(t)),1-lk(t));a.faces=lambda t:dict(blink=.06+.85*max(0,1-abs(b_(t)-1.85)/.2),wide=.5*lk(t),brow=.7*lk(t),open=.22*lk(t),frown=.5*(1-lk(t)),squint=.3*(1-lk(t)));s.steady=.3
 def end(s):
     """silence. And then: up next"""
     t0=bar(78);b_=lambda t:beat(t)-B(78);S.park(trees=False);fx,fy=0.,-3.;sink(fx,fy);g,za,zb=ground_snow(1.52,.0125,(-.42,.30,.5),name='near');g.location=(fx,fy,0);area((-4,6,3.),(0,-3,0),160,(1,.50,.36),3);area((3,-6,5),(0,-3,0),110,(.42,.56,1.),4);[P.Chair((x,y,0),D_(yw),S.CL[c]) for x,y,yw,c in((-.9,1.0,170,'red'),(.35,1.25,186,'green'),(1.35,.85,200,'blue'))]
@@ -725,3 +738,85 @@ def end(s):
         if e>0:m=letters('Merry Christmas',W,H,.105,track=.02,y=.54);gl=T.cv2.GaussianBlur(m,(0,0),H*.012);o=o+((m+gl*.25)*e)[...,None]*np.array([255.,232.,196.])
         return np.clip(o,0,255).astype(np.uint8)
     s.flat=flat;s.steady=.3;s.cam=lambda t:(lambda u:dict(loc=V((fx-.05+.03*u,fy-.40+.03*u,.42-.02*u))+shake(t,.0004,1.),at=(fx+.005,fy+.0,.040),lens=56,focus=.56,stop=6.))(min(1.2,(t-t0)/2.6));s.black=lambda f:bk(f/24)>=1.
+def ember(s):
+    """one spark, coming down"""
+    ember_0(s);g=cast('girl');g.dance=None;g.where=(3.35,2.90,gz(3.35,2.90));arms_only(g,lambda t:crossed(hips=(.003*math.sin(t*33),.003*math.sin(t*29),0,0,0,0),chest=(0,0,6),head=(0,0,8-12*ease((beat(t)-B(69)-2.2)/1.4))));s.steady=.2
+
+def idle_of(a,ts,clip,start):
+    """a recorded wait, as something to go over into"""
+    keep=a.dance;H_.Perform(a,[(beat(ts)-1.5,clip,start,1.)],fade=.01);f=a.dance;a.dance=keep;return f
+def lookup(s,a,tg,k,neck=.3,head=.6):
+    """the head finds the sky, not all at once"""
+    a.look(tg,neck,head);C=[c for bn in('Bip01 Neck','Bip01 Head') for c in a.arm.pose.bones[bn].constraints][-2:];s.every.append(lambda w,t:[setattr(c,'influence',v*k(t)) for c,v in zip(C,(neck,head))])
+def down(s):
+    """one by one the blue faces turn warm"""
+    Z.park(extra=False,back=True,moon=240);t0=bar(32);t1=bar(33);b_=lambda t:beat(t)-B(32);tg=target((0,60,34))
+    L=[('Male_Adult_12',-1.55,.75,176,'w'),('Female_Adult_17',-.86,.40,190,'w'),('boy',-.20,.95,182,'h'),('Male_Adult_17',.47,.35,172,'h'),('Female_Adult_08',1.12,.72,186,'w'),('Male_Adult_08',-2.3,.35,184,'w'),('Female_Adult_12',1.9,.3,176,'w')];o=texters(L,24);dl={'boy':.0,'Female_Adult_17':.55,'Male_Adult_17':1.25,'Male_Adult_12':.95,'Female_Adult_08':1.6,'Male_Adult_08':2.0,'Female_Adult_12':1.4}
+    for k,(n,a) in enumerate(o.items()):
+        ts=t0+dl[n]*BEAT;fem='Female' in n;f1=idle_of(a,ts,('f_idle_neutral_02','f_idle_breathe_02')[k%2] if fem else ('m_idle_neutral_02','m_idle_breathe_02')[k%2],1.5+k*.6);then(a,lambda q,l,r,t:(q,l,r),f1,ts+.10,1.15)
+        q=mild(lambda t,ts=ts:ease((t-ts)/.75),.06);lookup(s,a,tg,q);a.gaze=lambda t,a=a,q=q:(palmspot(a,t)[0]+V((0,0,.05)),1-q(t));phonelight(s,a,5.2,lambda w,q=q:1-q(w))
+        a.faces=lambda t,k=k,q=q,ts=ts:(lambda e,u:dict(blink=max(.05,.9*max(0,1-abs(u-.28)/.10)),open=.40*ease((u-.65)/.7),wide=.45*e,brow=.6*e,smile=.65*ease((u-.95)/.9),cheek=.4*ease((u-1.)/.9),frown=.22*(1-e),squint=.2*(1-e)))(q(t),t-ts)
+    s.sky=Sky([GOLD(t0-.05,seed=9,big=.95)],power=7e6,card=False);k=area((-1.5,6.2,4.2),(-.2,.6,1.3),0,(1,.60,.24),1.6);s.every.append(lambda w,t:setattr(k.data,'energy',150*ease((b_(t)+.15)/.5)*(1+.08*math.sin(t*13)*math.sin(t*5))));s.light=(.18,.12,.08);s.expo=1.4;s.warm=.02;s.steady=.3
+    s.cam=lambda t:(lambda u:dict(loc=V((.55-.75*u,3.55-.15*u,1.38))+shake(t,.003),at=(-.05-.25*u,.6,1.33),lens=44,focus=2.9,stop=2.8))((t-t0)/(t1-t0))
+def tvs(s):
+    """other people are having a party"""
+    tvs_0(s);g=cast('girl');sh=lambda t,k:.0045*math.sin(t*34+k);arms_only(g,lambda t:crossed(hips=(sh(t,0),sh(t,1),0,0,0,2),chest=(0,0,6),head=(0,sh(t,2)*200,10)));s.steady=.25
+def sky_words(s,b0,b1):
+    """they stand and look at it the way one looks at a parking ticket. Then it is right, and they are ten years old again"""
+    sky_words_0(s,b0,b1);ts=bar(68.25)+1.15*BEAT;P0=[a for a in A.ALL if isinstance(a,A.Actor)]
+    for k,a in enumerate(P0):
+        fem=a.name in('mom','girl','granny','he_') or 'Female' in getattr(a,'who',a.name);st=(8.7+.45*(k%4)) if fem else 13.0+.14*(k%5);f0=idle_of(a,bar(67),('f' if fem else 'm')+'_idle_angry_01'+('~' if k%2 else ''),st);a.dance=f0
+        tilt=mild(lambda t,k=k:ease((beat(t)-B(67)-1.7-.22*(k%4))/1.1)*(1-ease((t-ts)/.5)),.08);hands(a,lambda t,k=k,tilt=tilt:dict(head=(0,(13 if k%2 else -12)*tilt(t),0)));then_cheer(a,k,ts+.07*(k%5),(CHEERS_F if fem else CHEERS_M)[k%5])
+def typo(s):
+    """the sky can't spell"""
+    sky_words(s,67,67.75)
+def typo3(s):
+    """nobody say anything"""
+    sky_words(s,68.4,69)
+
+def flower(s):
+    """it is ticklish. The snow around it has softened a little"""
+    global PRINT
+    keep=PRINT;PRINT=(8.,-.022,.008)
+    try:flower_0(s)
+    finally:PRINT=keep
+    s.steady=.42
+def crystals(n,seed,r0,z0,z1,m):
+    """an ice cave: six-sided crystals that grow out of the walls, thick at the foot, with a point"""
+    r=random.Random(seed);V_=[];F_=[]
+    for i in range(n):
+        z=z0+(z1-z0)*(i+r.random())/n;a=i*2.39996+r.uniform(-.25,.25);far=(z0-z)/(z0-z1);L=r.uniform(1.6,4.6)*(1+.25*far);R=r.uniform(.16,.50)*(.7+.12*L);out=V((math.cos(a),math.sin(a),0));up=V((0,0,1));tn=out.cross(up);d=(-out*1.+up*r.uniform(-.15,.75)+tn*r.uniform(-.45,.45)).normalized();b=out*(r0+.35*r.random())+up*z
+        while (b+d*L).xy.length<2.7 and L>.8:L*=.92
+        x=d.cross(V((.3,.2,.9))).normalized();y=d.cross(x);n0=len(V_);tip=b+d*L+x*R*r.uniform(-.3,.3)
+        for q,k in((-.4,1.),(L*.66,.86)):V_+=[tuple(b+d*(q+(k<1)*R*.55*math.sin(j*2.1+i))+(x*math.cos(j/6*r360)+y*math.sin(j/6*r360))*R*k) for j in range(6)]
+        V_.append(tuple(tip));F_+=[(n0+j,n0+(j+1)%6,n0+6+(j+1)%6,n0+6+j) for j in range(6)]+[(n0+6+j,n0+6+(j+1)%6,n0+12) for j in range(6)]
+    return P.mesh('crystal',V_,F_,m,smooth=False)
+def frost(n='frost',c=(.30,.52,.88),e=(.55,.80,1.),es=.40):
+    """ice that has been in the snow for a while: milky inside, with an edge that catches the light"""
+    m=bpy.data.materials.get(n)
+    if m:return m
+    g=E.G(n);b=g.n('BsdfPrincipled');b.inputs['Base Color'].default_value=(*c,1);b.inputs['Roughness'].default_value=.12;b.inputs['Specular IOR Level'].default_value=1.;t=g.n('BsdfTranslucent');t.inputs[0].default_value=(*e,1);w=g.n('MixShader');w.inputs[0].default_value=.40;g.t.links.new(b.outputs[0],w.inputs[1]);g.t.links.new(t.outputs[0],w.inputs[2])
+    f=g.n('LayerWeight',i_Blend=.5);em=g.n('Emission');em.inputs[0].default_value=(*e,1);g.set(em.inputs[1],g.math('MULTIPLY',g.math('POWER',f.outputs['Facing'],2.6),es));ad=g.n('AddShader');g.t.links.new(w.outputs[0],ad.inputs[0]);g.t.links.new(em.outputs[0],ad.inputs[1]);return g.surf(ad.outputs[0])
+def dive(s):
+    """down through the print: snowflakes as big as chandeliers, in a cathedral nobody has ever seen, and somebody down there has the lights on"""
+    s.bounce=3;t0=bar(38.5);t1=bar(41);E.world((.030,.055,.12),(.004,.006,.016),(.008,.016,.040),clouds=.3);r=random.Random(3);dep=lambda u:26*ease(u*.98)*.55+30*max(0.,u)**2.4*.98
+    for i in range(96):
+        z=-r.random()**.95*60-1.5;a=r.random()*r360;R=r.uniform(.45,1.25)*(1+(-z)/34);q=r.uniform(1.5+R*.75,6.4);o=E.link(bpy.data.objects.new('fl',flake(r.randrange(7))));o.scale=(R,)*3;f0=r.random()*6;sp=r.uniform(.12,.34)*r.choice((-1,1));ax=(r.uniform(-1,1),r.uniform(-1,1));s.every.append((o,lambda w,p=(q*math.cos(a),q*math.sin(a),z),f0=f0,sp=sp,ax=ax:((p[0],p[1],p[2]-.12*(w-t0)),(ax[0]*.9+sp*.5*(w-t0),ax[1]*.9,f0+sp*(w-t0)))))
+    # the walls: blown snow, and what grew on them
+    n,h=64,90;V_=[];rr=np.random.default_rng(4);ph=rr.random((7,3))*6.28
+    for k in range(h):
+        z=5-k*.92
+        for j in range(n):
+            a=j/n*r360;q=8.3+sum(.42/(m+1)*math.sin((m+1)*a+ph[m,0]+z*(.22+.11*m)) for m in range(5))+.22*math.sin(9*a+z*1.3)+.10*rr.normal();V_.append((q*math.cos(a),q*math.sin(a),z))
+    P.mesh('cavewall',V_,[(k*n+j,(k+1)*n+j,(k+1)*n+(j+1)%n,k*n+(j+1)%n) for k in range(h-1) for j in range(n)],P.M('cavesnow',(.10,.17,.33),.80,0,bump=(1.6,.8,.12)),smooth=True)
+    crystals(150,5,8.0,1.,-44,frost());crystals(110,6,8.0,-34,-70,frost('frostwarm',(.62,.44,.36),(1.,.62,.30),.6));[crystals(170,9+k,8.2,z0,z1,m_).scale.__setitem__(2,1.) for k,(z0,z1,m_) in enumerate(((1.,-40,frost()),(-34,-70,frost('frostwarm'))))]
+    L=[(z,point((r.uniform(-1.6,1.6),r.uniform(-1.6,1.6),z),e,c,.9,'cave',True)) for z,e,c in((7,700,(.42,.62,1.)),(-9,420,(.42,.60,1.)),(-22,520,(.46,.60,1.)),(-36,900,(.98,.62,.42)),(-50,2300,(1,.58,.22)),(-63,4200,(1,.50,.16)))]
+    P.lathe([(.001,0),(9.,0)],P.M('deep',(0,0,0),.9,emit=(1.,.42,.10),es=1.6),(0,0,-70),40,cap=False);s.snow=None;s.hazeon=False;s.lamps=[];s.expo=1.5;s.glare=.16
+    def fog(sh,im,z,M,ppm,t,w):
+        u=(t-t0)/(t1-t0);H,W=im.shape[:2];d=T.cv2.GaussianBlur(np.minimum(np.nan_to_num(z,nan=90.,posinf=90.),90.).astype(np.float32),(0,0),H/150);f=np.clip(1-np.exp(-(d/27.)**1.25),0,1)[...,None];c2,_=F.project(M,np.array([[0.,0.,-68.]]),W,H);yy,xx=np.mgrid[0:H,0:W].astype(np.float32);rd=np.sqrt((xx-c2[0,0])**2+(yy-c2[0,1])**2)/H;k=ease(u*1.05);gl=(np.exp(-rd/(.10+.55*k))*(.10+.60*k*k))[...,None]*np.array([1.,.42,.10],np.float32);c=np.array([.004,.012,.040],np.float32)*(1-k)+np.array([.034,.010,.004],np.float32)*k;im=im*(1-f*.80)+(c+gl*.60)*f+gl*.08
+        # diamond dust: tiny flakes that turn, and flash when they face the light
+        rg=np.random.default_rng(8);N=900;a=rg.random(N)*6.283;q=.5+5.2*rg.random(N)**.6;zz=2.-(rg.random(N)*66.);p=np.stack([q*np.cos(a+.05*w),q*np.sin(a+.05*w),zz-.25*(w-t0)],1);tw=np.maximum(0,np.sin(w*(1.4+2.2*rg.random(N))+rg.random(N)*6.28))**9;cl=np.stack([.55+.45*k*np.ones(N),.62-.10*k*np.ones(N),1.-.55*k*np.ones(N)],1)*(tw*(1.6+3.*rg.random(N)))[:,None]
+        ok=tw>.03;return im+F.paint([(p[ok],p[ok]+np.array([[0,0,.004]]),(.010+.012*rg.random(N))[ok],cl[ok])],M,W,H,z,1.,ppm,0)
+    s.mid=fog
+    def cam(t):u=max(0.,(t-t0)/(t1-t0));z=2.2-dep(u);tw=.55*ease(u)+.16*math.sin(u*2.6);p=V((.85*math.sin(u*3.4),.80*math.cos(u*2.9)-.80,z));return dict(loc=p,rot=Q((0,0,1),tw)@Q((1,0,0),.13*math.sin(u*4.2))@Q((0,1,0),.09*math.sin(u*3.1+1.)),lens=20,focus=7,stop=5.6)
+    s.cam=cam;s.steady=.25

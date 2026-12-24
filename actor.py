@@ -9,10 +9,24 @@ def qmul(a,b):
     w,x,y,z=np.moveaxis(a,-1,0);W,X,Y,Z=np.moveaxis(b,-1,0);return np.stack([w*W-x*X-y*Y-z*Z,w*X+x*W+y*Z-z*Y,w*Y-x*Z+y*W+z*X,w*Z+x*Y-y*X+z*W],-1)
 def slerp(a,b,k):
     d=(a*b).sum(-1,keepdims=True);b=np.where(d<0,-b,b);d=np.abs(d);k=np.asarray(k,float);th=np.arccos(np.clip(d,-1,1));s=np.sin(th);far=s>1e-3;A=np.where(far,np.sin((1-k)*th)/np.where(far,s,1),1-k);B=np.where(far,np.sin(k*th)/np.where(far,s,1),k);q=a*A+b*B;return q/np.linalg.norm(q,axis=-1,keepdims=True)
+def align(a,ref):return np.where((a*ref).sum(-1,keepdims=True)<0,-a,a)
+def glide(a,b,k,ra,rb):
+    """like slerp, but the way round is given: ra and rb are the two poses half way"""
+    a=align(a,ra);b=align(b,rb);d=(a*b).sum(-1,keepdims=True);th=np.arccos(np.clip(d,-1,1));s=np.sin(th);far=s>1e-3;A=np.where(far,np.sin((1-k)*th)/np.where(far,s,1),1-k);B=np.where(far,np.sin(k*th)/np.where(far,s,1),k);o=a*A+b*B;return o/np.maximum(1e-9,np.linalg.norm(o,axis=-1,keepdims=True))
+def calm(q,lim=30.,sg=1.7):
+    """no joint of a real person turns more than 30 degrees in a thirtieth of a second. Where a recording says so, it is smoothed over"""
+    n=len(q);q=q.copy()
+    if n<12:return q
+    an=np.degrees(2*np.arccos(np.clip(np.abs((q[1:]*q[:-1]).sum(-1)),0,1)));F,J=np.nonzero(an>lim);T=set()
+    for f,j in zip(F,J):T.update((k,j) for k in range(max(0,f-3),min(n,f+5)))
+    o={}
+    for f,j in T:k=np.arange(max(0,f-6),min(n,f+7));w=np.exp(-.5*((k-f)/sg)**2);v=(align(q[k,j],q[f,j][None])*w[:,None]).sum(0);o[f,j]=v/max(1e-9,np.linalg.norm(v))
+    for (f,j),v in o.items():q[f,j]=v
+    return q
 _c={}
 class Clip:
     def __init__(s,n):
-        z=np.load(HERE+'moves/'+n+'.npz');s.name=n;s.names=[str(x) for x in z['names']];s.q=z['q'].astype(np.float32);s.q/=np.linalg.norm(s.q,axis=-1,keepdims=True);s.loc=z['loc'];s.n=len(s.q);s.len=(s.n-1)/FPS
+        z=np.load(HERE+'moves/'+n+'.npz');s.name=n;s.names=[str(x) for x in z['names']];s.q=z['q'].astype(np.float32);s.q/=np.linalg.norm(s.q,axis=-1,keepdims=True);s.q=calm(s.q);s.loc=z['loc'];s.n=len(s.q);s.len=(s.n-1)/FPS
         r=z['rot'];s.rq=np.array([tuple(Euler(e).to_quaternion()) for e in r],np.float32)
         for i in range(1,s.n):
             if s.rq[i]@s.rq[i-1]<0:s.rq[i]*=-1
@@ -74,6 +88,21 @@ def hair(m):
 ALL=[]
 FACE={'smile':('AK_44','AK_45'),'open':('AK_25',),'blink':('AK_09','AK_10'),'wide':('AK_21','AK_22'),'brow':('AK_03','AK_04','AK_05'),'frown':('AK_30','AK_31'),'angry':('AK_01','AK_02'),'squint':('AK_19','AK_20'),'up':('AK_17','AK_18'),'down':('AK_11','AK_12'),'cheek':('AK_07','AK_08'),'o':('AK_32',)}
 ease=lambda x:(lambda k:k*k*(3-2*k))(min(1,max(0,x)))
+def eyes(a,q,l,r,at,yaw,p,t=0.):
+    """both eyes on a place in the room (None: leave them alone). An eye turns 28 degrees sideways, 14 down (the lid goes with it), 10 up; the head does the rest. Now and then both eyes jump a little, as eyes do"""
+    a.lid=0.
+    if p is None:return q
+    import dance80 as D
+    from mathutils import Quaternion as Q
+    g=a.rig=getattr(a,'rig',None) or D.Rig(a);k=1.
+    if len(p)==2 and np.ndim(p[0]):p,k=p
+    V=Vector;q=np.array(q);W,Pp=g.fk(q,V([float(v) for v in l]),Q([float(v) for v in r]));h=g.i['Head'];C=(a.me.matrix_parent_inverse@a.me.matrix_basis).to_quaternion();H=W[h]@a.arm.data.bones['Bip01 Head'].matrix_local.to_quaternion().inverted()@C;T=(Q((0,0,1),-yaw)@(V(p)-V(at)))/a.root.scale[0]
+    for s_ in 'LR':
+        n=s_+'Eye'
+        if n not in g.i:continue
+        e=g.i[n];d=(H.inverted()@(T-(Pp[h]+W[h]@g.t[e]))).normalized();j=int((t+len(a.name)*.37)*1.15);y=max(-.49,min(.49,math.atan2(d.x,-d.y)+.030*math.sin(j*12.9898+len(a.name))));u=max(-.25,min(.17,.75*math.asin(max(-1,min(1,d.z)))+.012*math.sin(j*78.233)));a.lid=k*(max(0.,-u-.02)/.23 if u<0 else -u/.17)
+        w=H@Q((0,0,1),y)@Q((1,0,0),-u)@C.inverted()@a.arm.data.bones['Bip01 '+n].matrix_local.to_quaternion();o=(W[g.p[e]]@g.R[e]).inverted()@w;q[e]=tuple(Q([float(v) for v in q[e]]).slerp(o,k)) if k<1 else tuple(o)
+    return q
 class Actor:
     """who, where, facing. play: [(from which second, movement, where in it to start, how fast), ...]"""
     def __init__(s,who,at=(0,0,0),yaw=0,play='m_idle_neutral_01',start=0.,speed=1.,scale=1.,own=False,smooth=False,name=None):
@@ -102,7 +131,14 @@ class Actor:
         if i and t-s.play[i][0]<.45:k=ease((t-s.play[i][0])/.45);a=s.raw(s.play[i-1],t);q=slerp(a[0],q,k);l=a[1]*(1-k)+l*k;r=slerp(a[2],r,k)
         for f in s.over:q=f(s,q,t)
         if s.dance:q,l,r=s.dance(q,l,r,t)
-        at,yaw=s.path(t) if s.path else (s.where,s.yaw);return q,l,r,at,yaw
+        at,yaw=s.path(t) if s.path else (s.where,s.yaw)
+        if getattr(s,'gaze',None) and not getattr(s,'_ng',False):q=eyes(s,q,l,r,at,yaw,s.gaze(t),t)
+        return q,l,r,at,yaw
+    def body(s,t):
+        """the same, without asking where the eyes look"""
+        k=getattr(s,'_ng',False);s._ng=True
+        try:return s.compute(t)
+        finally:s._ng=k
     def pose(s,t):
         q,l,r,at,yaw=s.compute(t);s.arm.pose.bones.foreach_set('rotation_quaternion',np.asarray(q).ravel().astype(np.float32));s.arm.location=l;s.arm.rotation_quaternion=r;s.root.location=at;s.root.rotation_euler=(0,0,yaw)
         for f in s.extra:f(s,t)

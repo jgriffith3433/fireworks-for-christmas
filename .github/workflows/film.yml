@@ -54,13 +54,14 @@ jobs:
           name: part-${{ matrix.part.id }}
           path: frames
           compression-level: 0
-          retention-days: 3
+          retention-days: 14
   join:
     needs: render
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -68,6 +69,15 @@ jobs:
           pattern: part-*
           path: frames
           merge-multiple: true
+      - name: Frames of earlier runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p frames old
+          for r in $(python3 -c "import json;print(*json.load(open('job.json')).get('onto',[]))"); do
+            gh run download "$r" -R ${{ github.repository }} -p 'part-*' -D "old/$r" || true
+            find "old/$r" -name '*.jpg' -exec cp -n {} frames/ \; || true
+          done
       - name: Join
         run: |
           pip install -q --disable-pip-version-check numpy opencv-python-headless

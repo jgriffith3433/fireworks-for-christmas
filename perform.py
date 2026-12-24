@@ -39,10 +39,14 @@ def fit(n,beats,start=None,speeds=(.86,.90,.94,.98,1.02,1.06,1.10,1.14),pick=0,l
         if all(abs(q[1]-p[1])>1.6 for p in k):k.append(q)
         if len(k)>pick:break
     return (k[min(pick,len(k)-1)][1:] if k else (lo,1.))
+def smooth(e):e=max(0.,min(1.,e));return e*e*e*(e*(e*6-15)+10)
+def facing(a,p):
+    """where the hips look"""
+    g=a.rig;W,Pp=g.fk(np.array(p[0]),V([float(v) for v in p[1]]),Q([float(v) for v in p[2]]));d=Pp[g.i['L Thigh']]-Pp[g.i['R Thigh']];return math.atan2(d.y,d.x)
 class Perform:
     """segs: [(beat, movement, second in it or None to find one, speed or None), ...]. A '~' at the end of a movement mirrors it. late in beats. stay: how firmly they keep to their spot"""
-    def __init__(s,a,segs,late=0.,gain=1.,stay=.75,fade=.62,turn=.8,span=None,pick=0):
-        s.a=a;a.rig=getattr(a,'rig',None) or D.Rig(a);s.late=late;s.gain=gain;s.fade=fade;s.S=[];segs=sorted(segs,key=lambda x:x[0])
+    def __init__(s,a,segs,late=0.,gain=1.,stay=.75,fade=.90,turn=.8,span=None,pick=0):
+        s.a=a;a.rig=getattr(a,'rig',None) or D.Rig(a);s.late=late;s.gain=gain;s.fade=fade;s.S=[];s.M={};s.Y={};segs=sorted(segs,key=lambda x:x[0])
         for i,g in enumerate(segs):
             b,n=g[0],g[1];st=g[2] if len(g)>2 else None;sp=g[3] if len(g)>3 else None;m=bool(n) and n[-1]=='~';n=n.rstrip('~') if n else n;nb=(segs[i+1][0]-b if i+1<len(segs) else (span or 8))
             if n is None:s.S.append((b,None,0,1,np.zeros(3),0));continue
@@ -51,9 +55,16 @@ class Perform:
             if m:mirrored(n)
             s.S.append((b,n+('~' if m else ''),st,sp,np.array([-ce[0] if m else ce[0],ce[1],0]),(-1 if m else 1)*yw[i0:max(i1,i0+1)].mean()*turn))
         a.dance=s
+    def swing(s,k,b,base):
+        """a new movement starts the way the old one was facing, and comes round while they dance on, never faster than somebody turns"""
+        if k==0 or s.S[k][1] is None or s.S[k-1][1] is None:return 0.
+        bm=s.S[k][0]+.5*s.fade/BEAT
+        if k not in s.Y:s.Y[k]=0.;y1=facing(s.a,s.pose(k,bm,base));y0=facing(s.a,s.pose(k-1,bm,base));d=(y0-y1+math.pi)%(2*math.pi)-math.pi;s.Y[k]=d
+        d=s.Y[k];return d*(1-smooth((b-bm)*BEAT/(1.0+abs(d)/.95)))
     def pose(s,k,b,base=None):
         a=s.a;b0,n,st,sp,ce,yw=s.S[k]
         if n is None:return base
+        yw=yw-s.swing(k,b,base)
         q,l,r=a.raw((0.,n,st+(b-b0)*BEAT*sp,0.),0.);kk=a.leg/(.895 if n[0]=='m' else .923);l=l-ce*kk;z=Q((0,0,1),-yw);l=np.array(z@V(l));l[:2]*=s.stay if hasattr(s,'stay') else .8;r=np.array(tuple(z@Q(r)))
         if s.gain!=1 and base is not None:
             if not hasattr(s,'up'):s.up=[i for i,x in enumerate(a.names) if any(w in x for w in('Spine1','Spine2','Clavicle','UpperArm','Forearm'))]
@@ -63,7 +74,13 @@ class Perform:
         b=beat(t)-s.late;k=max([i for i,g in enumerate(s.S) if g[0]<=b] or [0]);o=s.pose(k,b,(q,l,r));u=(b-s.S[k][0])*BEAT/s.fade
         if u<1:
             old=s.pose(k-1,b,(q,l,r)) if k else (q,l,r)
-            if k or s.S[0][0]>-50:e=max(0,min(1,u));e=e*e*e*(e*(e*6-15)+10);o=(A.slerp(old[0],o[0],e),np.array(old[1])*(1-e)+o[1]*e,A.slerp(np.array(old[2]),o[2],e))
+            if k or s.S[0][0]>-50:
+                e=max(0,min(1,u));e=e*e*e*(e*(e*6-15)+10)
+                if k and e>0:
+                    if k not in s.M:bm=s.S[k][0]+.5*s.fade/BEAT;p0=np.array(s.pose(k-1,bm,(q,l,r))[0]);s.M[k]=(p0,A.align(np.array(s.pose(k,bm,(q,l,r))[0]),p0))
+                    qq=A.glide(np.array(old[0]),np.array(o[0]),e,*s.M[k])
+                else:qq=A.slerp(old[0],o[0],e)
+                o=(qq,np.array(old[1])*(1-e)+o[1]*e,A.slerp(np.array(old[2]),o[2],e))
         if b<s.S[0][0]:return q,l,r
         return o
 # ---- what people stand on
