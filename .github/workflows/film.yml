@@ -1,0 +1,78 @@
+# Renders the film: many machines at once, each a few seconds of it, then everything is joined to one video.
+# Starts when job.json changes on this branch. Only writes to the branch "film-out" of this repository.
+name: film
+on:
+  push:
+    branches: [film]
+    paths: [job.json]
+permissions:
+  contents: read
+concurrency:
+  group: film
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.p.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            job.json
+            cost.json
+            plan.py
+          sparse-checkout-cone-mode: false
+      - id: p
+        run: python3 plan.py >> "$GITHUB_OUTPUT"
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Blender
+        run: |
+          pip install -q --disable-pip-version-check -r requirements.txt
+          sudo mkdir -p /home/claude && sudo ln -sfn "$GITHUB_WORKSPACE" /home/claude/film
+          gcc -O3 -ffast-math -march=native -shared -fPIC -o fx.so fx.c -lm
+          python -c "import bpy" || (sudo apt-get update -q && sudo apt-get install -yq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6)
+      - name: Render
+        env:
+          PART: ${{ toJSON(matrix.part) }}
+        run: python run.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part-${{ matrix.part.id }}
+          path: frames
+          compression-level: 0
+          retention-days: 3
+  join:
+    needs: render
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: frames
+          merge-multiple: true
+      - name: Join
+        run: |
+          pip install -q --disable-pip-version-check numpy opencv-python-headless
+          sudo apt-get install -yq ffmpeg >/dev/null 2>&1 || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg >/dev/null)
+          python3 join.py
+      - name: Save to the branch film-out
+        run: |
+          cd out && git init -q -b film-out && git config user.name "film" && git config user.email "actions@users.noreply.github.com" && git add -A && git commit -qm "Rendered: $(head -c 80 name.txt)" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" film-out
