@@ -137,7 +137,7 @@ def render(name,make,f0,f1,out,W=1280,H=720,spp=24,step=1,log=True,frames=None,q
         E.flow(w)
         for m in sh.every:
             if callable(m):m(w,t)
-        t1=time.time();sc.frame_set(f);bpy.ops.render.render(write_still=True);tr+=time.time()-t1;zp=out+'/tmp%d_z%04d.exr'%(os.getpid(),f);im=np.nan_to_num(T.exr(tmp+'a.exr'),nan=0.,posinf=40.,neginf=0.);z=T.exr(zp);z=z[...,0].copy(order='C') if z.ndim==3 else z;os.remove(zp)
+        t1=time.time();sc.frame_set(f);bpy.ops.render.render(write_still=True);tr+=time.time()-t1;zp=out+'/tmp%d_z%04d.exr'%(os.getpid(),f);im=np.nan_to_num(T.exr(tmp+'a.exr'),nan=0.,posinf=40.,neginf=0.);z=T.exr(zp);z=z[...,0].copy(order='C') if z.ndim==3 else z;os.remove(zp);z=np.minimum(np.nan_to_num(z,nan=1e5,posinf=1e5),1e5).astype(np.float32).copy(order='C');z=T.cv2.medianBlur(T.cv2.medianBlur(z,5),5)      # where the picture is soft the depth is a mixture of near and far: take what most of it says
         if (w3,h3)!=(W,H):
             # people and places are drawn a little smaller and enlarged; sparks, snow and words are drawn at full size
             im=np.maximum(T.cv2.resize(im,(W,H),interpolation=T.cv2.INTER_LANCZOS4),0);lo_=T.cv2.GaussianBlur(im,(0,0),1.1);im=np.maximum(im+.45*np.clip(im-lo_,-.25*lo_-.01,.25*lo_+.01),0).astype(np.float32).copy(order='C');z=T.cv2.resize(z,(W,H),interpolation=T.cv2.INTER_NEAREST).copy(order='C')

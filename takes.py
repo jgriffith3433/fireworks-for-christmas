@@ -467,7 +467,10 @@ def sling(s):
                 else:s_=-1 if x<0 else 1;p=V((s_*.325,py(t)-.030,.90+(.15 if sg*s_<0 else -.13)))
                 if not fr and not kid:o[sd]=onpalm(a,sd,p,t,along=(s_*.80,.60,.0),face=(0,-1,0),fist=.34,el=(1,-.35,-.6));continue
                 o[sd]=grip(a,sd,p,t,along=al,out=.0,fist=.9,el=(1,-.35,-.6))
-            return dict(hips=(.015*st,-.15,.13*h,0,1.5*st,-15),chest=(2*st,0,6),head=(3*st,0,11),fL=(.17,.20,.0,10,0),fR=(-.17,-.02,0,-10,0),**o)
+            D0=a.path(t0)[0][1]-a.path(t)[0][1];ft={}
+            for sd,sg,ph in(('L',1,0.),('R',-1,.5)):      # each foot stays where it is until it is time for the next step back
+                u=(D0/.46+ph+.13*k)%1;q=u/.62 if u<.62 else 1-ease((u-.62)/.38);ft['f'+sd]=(sg*.17,.09+(-.143+.286*q),.075*math.sin((u-.62)/.38*math.pi) if u>=.62 else 0.,sg*10,0)
+            return dict(hips=(.015*st,-.15,.13*h,0,1.5*st,-15),chest=(2*st,0,6),head=(3*st,0,11),**ft,**o)
         D.Act(a,act);a.soft=.05;then_cheer(a,k,rel+.02);a.faces=lambda t,k=k:(lambda f:dict(angry=.45*(1-f),frown=.35*(1-f),squint=.5*(1-f)+.2,open=.18+.5*f,wide=.5*f,brow=.7*f,blink=.12*(1-f),smile=.3+.5*f))(ease((t-rel)/.3))
     for k,n in enumerate(('mom','Female_Adult_04','Male_Adult_12')):a=cast(n);a.dance=None;clap(a,k);then_cheer(a,k,rel+.1,(CHEERS_F if n!='Male_Adult_12' else CHEERS_M)[k])
     f0=s.cam;s.steady=.25;s.cam=lambda t:{**f0(t),'roll':0.}
@@ -530,7 +533,7 @@ def warm(s):
     def child(t):
         q,l=k(t),lean(t);return dict(hips=(0,-.02*l,0,0,0,-2*l),chest=(0,1.5*l,5-8*l),head=(5*l,8*l,15-22*l),L=dict(at=('r',mix(.17,-.02,q),mix(.10,.235,q),mix(.66,.985,q)),el=(1,-.3,-.6),fist=.35,roll=0),R=dict(at=('r',mix(.17,.02,q),mix(.10,.225,q),mix(.66,.945,q)),el=(1,-.3,-.6),fist=.35,roll=0))
     arms_only(g,child);g.faces=lambda t:(lambda q,l:dict(blink=max(.18+.0*q,.90*ease((b_(t)-1.9)/.9)),brow=.35*q*(1-l)+.2,smile=.10*q+.65*l,frown=.40*(1-q),squint=.1+.2*l,cheek=.5*l))(k(t),lean(t))
-    key=area((2.2,5.6,2.6),(3.35,2.7,1.25),40,(1,.64,.34),1.1);area((5.4,2.0,2.2),(3.35,2.8,1.3),12,(.45,.60,1.),.6);s.light=(.14,.10,.07);s.expo=1.45;s.warm=lambda t:-.01+.04*k(t);s.snow=dict(n=5200,box=9.);s.every.append(lambda w,t:setattr(key.data,'energy',mix(36,72,k(t))));s.steady=.3
+    key=area((2.2,5.6,2.6),(3.35,2.7,1.25),40,(1,.64,.34),1.1);area((3.45,4.35,.75),(3.36,2.9,1.36),7.5,(1,.70,.46),.7);area((5.4,2.0,2.2),(3.35,2.8,1.3),12,(.45,.60,1.),.6);s.light=(.14,.10,.07);s.expo=1.45;s.warm=lambda t:-.01+.04*k(t);s.snow=dict(n=5200,box=9.);s.every.append(lambda w,t:setattr(key.data,'energy',mix(36,72,k(t))));s.steady=.3
     s.cam=lambda t:(lambda u:dict(loc=V((3.06+.12*u,4.74-.16*u,1.36))+shake(t,.002),at=(3.38,2.72,1.245),lens=53,focus=(3.36,2.92,1.28),stop=2.2))((t-t0)/(t1-t0))
 def chair(s):
     """the chair opens at the first try. It is not for him"""
@@ -545,11 +548,12 @@ def chair(s):
             o_[sd]=h
         return dict(hips=(0,-.02,.045*st+.01,-6*q,0,9*st+2),chest=(-14*q,0,10*st+2-3*q),head=(-38*q,-4*i,16*st+3-5*q),fL=(.16,-.05,0,14,0),fR=(-.17,.05,0,-16,0),**o_)
     D.Act(a,act);a.faces=lambda t:dict(wide=.45*max(0,1-abs(b_(t)-1.2)/.7),brow=.5*max(0,1-abs(b_(t)-1.2)/.8)+.35*inv(t),smile=.15+.65*turnq(t),open=.12*max(0,1-abs(b_(t)-1.2)/.6)+.10*inv(t),blink=.1+.85*max(0,1-abs(b_(t)-1.75)/.2),cheek=.4*inv(t))
-    m=A.Actor('man',(mx,my,gz(mx,my)),D_(-62),'m_walk_slow_01',0.,own=True,smooth=True);hires(m);X.coat(m,(.05,.06,.075),'slate','wool',20,1.6);X.scarf(m,(.11,.115,.125),'grey',seed=5);c1=A.clip('m_walk_slow_01');v=c1.v*m.leg/.895;m.play=[(0.,'m_idle_breathe_01',2.,1.),(t0+1.9*BEAT,'m_walk_slow_01',.1,1.)]
+    m=A.Actor('man',(mx,my,gz(mx,my)),D_(-62),'m_walk_slow_01',0.,own=True,smooth=True);hires(m);X.coat(m,(.05,.06,.075),'slate','wool',20,1.6);X.scarf(m,(.11,.115,.125),'grey',seed=5);c1=A.clip('m_walk_slow_01');v=c1.v*m.leg/.895;m.play=[(0.,'m_idle_breathe_02',2.,1.)]
+    far=lambda t:(lambda w:(w-.45*(1-math.exp(-w/.45)))*v)(max(0,(b_(t)-1.75))*BEAT)
     def way(t):
-        w=max(0,(b_(t)-2.0))*BEAT;d=(w-.7*(1-math.exp(-w/.7)))*v;y_=D_(-62);x,y=mx+math.sin(y_)*d,my-math.cos(y_)*d;return ((x,y,gz(x,y)),y_)
+        d=far(t);y_=D_(-62);x,y=mx+math.sin(y_)*d,my-math.cos(y_)*d;return ((x,y,gz(x,y)),y_)
     a.gaze=lambda t:((V((cx,cy,cz+.70)),1.) if b_(t)<1.55 else (headtop(m,t,.08),ease((b_(t)-1.6)/.6)));m.gaze=lambda t:((V((cx,cy,cz+.55)),1.) if b_(t)<2.9 else (headtop(a,t,.08),ease((b_(t)-2.9)/.5)))
-    m.path=mildpath(way);up_=mild(lambda t:ease((b_(t)-1.5)/1.3),.08);arms_only(m,lambda t:dict(chest=(0,0,5*(1-up_(t))),head=(3*(1-up_(t)),0,18-19*up_(t))));m.faces=lambda t:dict(brow=.6*up_(t),smile=.55*ease((b_(t)-2.5)/1.3),blink=max(.15,.92*max(0,1-abs(b_(t)-1.6)/.25)),open=.08*up_(t))
+    m.path=mildpath(way);up_=mild(lambda t:ease((b_(t)-1.5)/1.3),.08);stand=lambda q,l,r,t:(q,l,r);stroll=lambda q,l,r,t:m.raw((0.,'m_walk_slow_01',.1+far(t)/v,0.),0.);then(m,stand,stroll,t0+1.45*BEAT,.75);hands(m,lambda t:dict(chest=(0,0,5*(1-up_(t))),head=(3*(1-up_(t)),0,18-19*up_(t))));m.faces=lambda t:dict(brow=.6*up_(t),smile=.55*ease((b_(t)-2.5)/1.3),blink=max(.15,.92*max(0,1-abs(b_(t)-1.6)/.25)),open=.08*up_(t))
     E.lamp(2.6,-3.4,3.5,42);area((-1.6,1.4,2.6),(-.3,-1.6,1.),70,(1,.66,.38),1.2);area((2.6,.6,2.8),(1.4,-2.4,1.3),60,(1,.68,.42),1.);area((0,-5.2,3.),(0,-1.8,1.2),60,(.50,.66,1.),1.6);s.expo=1.5;s.lamps=[(2.6,-3.4,3.5)];s.steady=.3
     s.cam=lambda t:(lambda u:dict(loc=V((.62-.10*u,2.15-.22*u,1.22))+shake(t,.003),at=(.50+.05*u,-1.9,1.0),lens=36,focus=mix(3.75,4.2,ease((b_(t)-1.6)/1.2)),stop=2.2))((t-t0)/(t1-t0))
 def hat(s):

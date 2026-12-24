@@ -16,7 +16,7 @@ class Shell:
         """how brightly it lights the world, and from where"""
         t=w-s.t
         if t<0 or t>s.K['life']*1.25:return None
-        f=math.exp(-t*11)*2.6;b=min(1,t*8)*max(0,1-((t/s.K['life']/1.2))**2);c=s.c*b+np.array([1.,.86,.66])*f;return s.p+np.array([WIND[0]*t,0,-min(26,3.4*t*t*s.K['g'])]),c,s.R*.35
+        f=math.exp(-t*7)*1.5;b=min(1,t*8)*max(0,1-((t/s.K['life']/1.2))**2);c=s.c*b+np.array([1.,.86,.66])*f;return s.p+np.array([WIND[0]*t,0,-min(26,3.4*t*t*s.K['g'])]),c,s.R*.35
     def draw(s,w,shutter,rng):
         """segments: position a, position b, half width in metres, colour"""
         t=w-s.t;o=[]
