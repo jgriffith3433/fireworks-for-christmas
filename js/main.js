@@ -1,8 +1,9 @@
 /* the start of everything. For now: enough to look at single pictures */
+const VER='';
 const STILL=location.search.includes('stills');
 async function boot(){
   if(!gl){document.body.className='no';return}
-  makePost();makeFire();fireBuffers();makeCity();
+  makePost();makeFire();fireBuffers();makeCity();knitSweaters();makePeople();makeKit();uploadKit();makeShade();await loadCast();
   for(const p of PROGS)p.done();
   setWorldTimes(worldTime);window.READY=1;
 }

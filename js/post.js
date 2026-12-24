@@ -6,7 +6,7 @@ function makePost(){
     vec3 r=e*.125+(a+c+g+i)*.03125+(b+d+f+h)*.0625+(j+k+l+m)*.125;o=vec4(r,1.);}`);
   pUp=program('up',FULL,`in vec2 uv;uniform sampler2D src;uniform vec2 px;uniform float k;out vec4 o;void main(){vec3 r=vec3(0);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)r+=textureLod(src,uv+vec2(x,y)*px,0.).rgb*float((2-abs(x))*(2-abs(y)));o=vec4(r/16.*k,1.);}`);
   /* a round blur, like a wide open lens gives */
-  pBlur=program('blur',FULL,`in vec2 uv;uniform sampler2D src;uniform vec2 px;out vec4 o;void main(){vec3 r=vec3(0);float w=0.,a=h2(ivec2(gl_FragCoord.xy))*TAU;for(int i=0;i<28;i++){float f=sqrt((float(i)+.5)/28.);a+=2.3999632;vec3 c=min(textureLod(src,uv+vec2(cos(a),sin(a))*f*px,0.).rgb,vec3(40.));r+=c;w+=1.;}o=vec4(r/w,1.);}`);
+  pBlur=program('blur',FULL,`in vec2 uv;uniform sampler2D src;uniform vec2 px;out vec4 o;void main(){vec3 r=vec3(0);float w=0.,a=h2(ivec2(gl_FragCoord.xy))*TAU;for(int i=0;i<44;i++){float f=sqrt((float(i)+.5)/44.);a+=2.3999632;vec3 c=min(textureLod(src,uv+vec2(cos(a),sin(a))*f*px,0.).rgb,vec3(40.));r+=c;w+=1.;}o=vec4(r/w,1.);}`);
   pCopy=program('copy',FULL,`in vec2 uv;uniform sampler2D src;out vec4 o;void main(){o=vec4(textureLod(src,uv,0.).rgb,1.);}`);
   pEnd=program('end',FULL,`in vec2 uv;uniform sampler2D src,glare;uniform vec4 grade,fx,fade;uniform float expo,bloom,box;out vec4 o;
    const mat3 A=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);
@@ -21,7 +21,7 @@ let RT=null;
 function sizeRT(w,h,ms){if(RT&&RT.w==w&&RT.h==h)return;if(RT){RT.main.free();RT.back.free();RT.refl.free();RT.chain.forEach(t=>t.free())}
   RT={w,h,main:target(w,h,{depth:1,ms}),back:target(w>>1,h>>1,{half:1}),refl:target(w>>1,h>>1,{depth:1,mips:1}),chain:[]};let a=w>>1,b=h>>1;for(let i=0;i<7&&Math.min(a,b)>3;i++){RT.chain.push(target(a,b,{half:1}));a>>=1;b>>=1}}
 /* put a blur over everything drawn so far, for the shots where somebody is close and sharp */
-function blurBehind(px){RT.main.settle();gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);RT.back.on();pBlur.use().t('src',0,RT.main.tex).f('px',px/RT.w,px/RT.h);full();RT.main.on();pCopy.use().t('src',0,RT.back.tex);full();gl.enable(gl.DEPTH_TEST)}
+function blurBehind(px){RT.main.settle();gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);RT.back.on();pBlur.use().t('src',0,RT.main.tex).f('px',px/RT.w,px/RT.h);full();RT.main.on();pUp.use().t('src',0,RT.back.tex).f('px',1.6/RT.back.w,1.6/RT.back.h).f('k',1);full();gl.enable(gl.DEPTH_TEST)}
 function finish(L){const R=RT;R.main.settle();if(window.DEBUG=='refl'){gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);pCopy.use().t('src',0,R.refl.tex);full();return}gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(false);let src=R.main;pDown.use();
   for(const t of R.chain){t.on();pDown.t('src',0,src.tex).f('px',1/src.w,1/src.h);full();src=t}
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);pUp.use();for(let i=R.chain.length-1;i>0;i--){const a=R.chain[i],b=R.chain[i-1];b.on();pUp.t('src',0,a.tex).f('px',1/a.w,1/a.h).f('k',i>3?1.0:.92);full()}gl.disable(gl.BLEND);

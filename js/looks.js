@@ -1,0 +1,13 @@
+/* The cast: people you have met */
+const LOOK={
+  dad:{skin:'#e3ab86',hair:'#4a3423',cap:.30,tache:1,stubble:.35,top:'#9c2b2b',top2:'#1d2a33',wear:3,puff:.012,legs:'#33476b',boots:'#4a3322',eyes:'#40566a',on:{glasses:{c:'#2b2320'}},party:{wear:1,top:'#b3141f',top2:'#f4efe2',legs:'#33476b',on:{santahat:{c:'#c01822'}}}},
+  mom:{skin:'#d99a74',hair:'#5a2f1a',long:1.32,cap:.55,curl:.35,top:'#1f6b62',top2:'#e9dfc8',wear:2,puff:.034,legs:'#22242c',boots:'#5a4030',gloves:'#e9dfc8',on:{earmuffs:{c:'#f0e6d8',c2:'#caa24a'}},party:{wear:1,top:'#0f7a4a',top2:'#fff2d8',legs:'#22242c',on:{antlers:{c:'#8a5a30'}}}},
+  uncle:{skin:'#e8a988',red:.9,hair:'#6b5a4a',cap:.2,tache:1,stubble:.5,top:'#a8121c',top2:'#f3ead6',wear:1,puff:.02,legs:'#4a3f33',boots:'#2a211c',on:{santahat:{c:'#c01822'}},party:{wear:1,top:'#0b6b3a',top2:'#ffe9b0',legs:'#7a1220',on:{antlers:{c:'#8a5a30'}}}},
+  granny:{skin:'#ecbfa2',red:.8,hair:'#d9d6d2',cap:1.15,curl:1,top:'#8d6fa8',top2:'#d8c8e6',wear:0,puff:.022,legs:'#5a4a5c',skirt:.42,boots:'#6a4a3a',on:{glasses:{c:'#c9a24a'}},party:{wear:7,top:'#ff2f8e',top2:'#35e0d0',legs:'#5b2ad0',on:{headband:{c:'#35e0d0',c2:'#ff2f8e'}}}},
+  teen:{skin:'#d8a07c',red:.35,hair:'#1d1712',cap:.55,curl:.25,top:'#3a3f47',top2:'#22252a',wear:5,puff:.026,legs:'#23262d',boots:'#c9ccd2',eyes:'#3a2a1c',party:{wear:7,top:'#14c9d8',top2:'#ff3f9a',legs:'#ffd23a',on:{shades:{c:'#ff3f9a'},headband:{c:'#ffd23a',c2:'#ff3f9a'}}}},
+  girl:{skin:'#f0bd9c',red:1,hair:'#a8622c',long:.86,cap:.35,top:'#ffd7e2',top2:'#ff7fa6',wear:6,puff:.006,legs:'#ff9dbb',boots:'#d42a4a',eyes:'#3d5a35',party:{wear:2,top:'#ffc21a',top2:'#ffffff',puff:.05,legs:'#ff9dbb',on:{beanie:{c:'#ffc21a',c2:'#ffffff'},scarf:{c:'#e23b4e',c2:'#ffffff'}}}},
+  boy:{skin:'#b87a52',red:.5,hair:'#17110d',cap:2.42,curl:.2,top:'#1c5fc4',top2:'#ffcc33',wear:2,puff:.036,legs:'#3a3a44',boots:'#e0962a',gloves:'#d8322c',on:{beanie:{c:'#d8322c',c2:'#f3efe6'}},party:{wear:1,top:'#1c5fc4',top2:'#ffffff',legs:'#d8322c',on:{elfhat:{c:'#1a9a4a',c2:'#d8322c'}}}},
+  santa:{skin:'#eab196',red:1,hair:'#f4f4f2',cap:.35,long:1.56,top:'#b30f18',top2:'#f4f0e8',wear:4,puff:.045,legs:'#b30f18',boots:'#15110f',gloves:'#f4f0e8',eyes:'#3a5f7a',shine:0,on:{santahat:{c:'#b30f18',c2:'#f6f3ec'},santabeard:{}}},
+  loner:{skin:'#d9a27e',red:.3,hair:'#2f2620',cap:.6,curl:.5,stubble:.8,top:'#6f7680',top2:'#8c949e',wear:6,puff:.012,legs:'#59606a',boots:'#7a6a55',party:{wear:1,top:'#d2691e',top2:'#fff3dc',legs:'#59606a',on:{scarf:{c:'#c01822',c2:'#f4efe2'},santahat:{c:'#c01822'}}}},
+  elf:{skin:'#efc4a4',red:.9,hair:'#c77a2c',cap:.4,top:'#0f7a3d',top2:'#ffd23a',wear:8,puff:.012,legs:'#c01822',boots:'#5a3a1a',gloves:'#e8e2d0',on:{elfhat:{c:'#0f7a3d',c2:'#c01822'}}},
+};
