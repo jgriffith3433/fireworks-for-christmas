@@ -2,7 +2,7 @@
 
 **Watch it:** https://jgriffith3433.github.io/fireworks-for-christmas/
 
-A music film to the song "Christmas Lights". We are the firework; the stars are the people looking up. The film is rendered frame by frame in Blender by GitHub Actions and plays as a video. There is no sound except the song.
+A music film to the song "Christmas Lights". We are the firework; the stars are the people looking up. The film is rendered frame by frame in Blender by GitHub Actions and plays as a video.
 
 - This branch is the page: `index.html`, `film.mp4`, `poster.jpg`.
 - The branch [`film`](../../tree/film) is the workshop: every set, person, step and camera move, as code. Change `job.json` there and push, and many machines render the film at once. The result lands on the branch `film-out`.
