@@ -14,4 +14,4 @@ A music film to the song "Christmas Lights". We are the firework; the stars are 
 - Building outlines of Lower Manhattan: [deck.gl-data](https://github.com/visgl/deck.gl-data)
 - Rendered with [Blender](https://www.blender.org)
 - Fonts: Anton, Archivo Black, Crimson Text, DM Sans, Poppins (SIL Open Font License)
-- Made with AI, one tired song and a folding chair
+- Made with AI and a folding chair
