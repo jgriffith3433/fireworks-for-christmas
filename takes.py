@@ -371,10 +371,13 @@ _waltz,_up,_desert,_coast,_harbour,_pole,_curtain2,_sling,_gifts,_stomp,_water,_
 def waltz(s):
     """music playing low. His partner is a mop"""
     _waltz(s);t0=bar(49);b_=lambda t:beat(t)-B(49);c=cast('cleaner');mp=every(s,'mop')[0][0];c.path=None;c.where=(-.20,2.65,0);yw=lambda t:D_(-34+15*b_(t)+4*math.sin(b_(t)*math.pi/2));c.path=mildpath(lambda t:((-.22+.10*math.sin(b_(t)*math.pi/2),2.65,0),yw(t)),.1);H_.Perform(c,[(-99,'m_x55_02',.6+((B(49)+99)*0),1.)]);P_=c.dance;P_.S=[(B(49)-2,'m_x55_02',1.2,.92)+P_.S[0][4:]];sw=lambda t:math.sin(b_(t)*math.pi/2-.5)
+    def body_(t):
+        q,l,r=c.raw(c.play[0],t);p=P_(q,l,r,t);at,y=c.path(t);h=Q((0,0,1),y)@V((float(p[1][0]),float(p[1][1]),0))*c.root.scale[0];return at[0]+h.x,at[1]+h.y,at[2],y+H_.facing(c,p)
+    body_=mild(body_,.08)
     def mop(w):
-        at,y=c.path(w);R_=Q((0,0,1),y);return tuple(V(at)+R_@V((.02+.03*sw(w),-.285,.10))),(D_(4+3*math.sin(b_(w)*math.pi/2)),D_(9*sw(w)),y)
+        x_,y_,z_,y=body_(w);at=(x_,y_,z_);R_=Q((0,0,1),y);return tuple(V(at)+R_@V((.135+.02*sw(w),-.235,.10))),(D_(1+3*math.sin(b_(w)*math.pi/2)),D_(7.5+3*sw(w)),y)
     s.every.append((mp,mop));pt=lambda t,z:V(mop(t)[0])+__import__('mathutils').Euler(mop(t)[1]).to_matrix()@V((0,0,z))
-    hands(c,lambda t:dict(head=(6*sw(t),9*sw(t)-6,-4),L=grip(c,'L',pt(t,1.33),t,along=(-.55,.8,.2),out=.03,fist=.85,el=(1,-.2,-.35)),R=grip(c,'R',pt(t,.96),t,along=(.45,.88,.05),out=.03,fist=.85,el=(1,-.35,-.6))));c.faces=lambda t:dict(blink=.92,smile=.55,brow=.35)
+    hands(c,lambda t:dict(head=(8+5*sw(t),8+5*sw(t),2),L=grip(c,'L',pt(t,1.33),t,along=(-.35,.9,.2),out=.03,fist=.85,el=(1,-.2,-.35)),R=grip(c,'R',pt(t,.96),t,along=(.58,.80,.05),out=.03,fist=.85,el=(1,-.35,-.6))));c.faces=lambda t:dict(blink=.92,smile=.55,brow=.35)
     n=cast('nurse');n.play=[(0.,'f_gestic_laugh_low',1.,1.)];n.dance=None;H_.Perform(n,[(B(49)+.6,'f_claphands_02',1.2,.95)],fade=1.2);n.faces=lambda t:dict(smile=.35+.6*ease((b_(t)-.6)/1.8),brow=.35,blink=.12+.88*max(0,1-abs(b_(t)-1.7)/.2),squint=.2);s.steady=.3
 def up(s):
     """up and away: town after town, all on the same beat"""
@@ -653,10 +656,69 @@ def fz4(s):
     area((-1.8,3.4,3.),(0,-1.2,1.),190,(1,.64,.34),1.4);area((3.,1.8,2.8),(0,-1.2,1.),60,(.55,.70,1.),1.5);s.light=(.2,.14,.09);s.expo=1.45;s.cam=lambda t:dict(loc=V((0,2.45-.05*b_(t),1.20))+shake(t,.003),at=(0,-1.2,1.0),lens=33,focus=3.55,stop=2.6)
 def stomp(s):
     """the last flower"""
-    _stomp(s);a=cast('Construction_Male_04');a.free=True;a.soft=.045;s.steady=.12
+    _stomp(s);a=cast('Construction_Male_04');a.free=True;a.soft=.045;s.steady=.12;workboot(a,'R');workboot(a,'L')
+def hull2(P_):
+    """the outline of a cloud of points"""
+    Q_=sorted(set((round(float(x),3),round(float(y),3)) for x,y in P_));cr=lambda o,a,b:(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);o=[]
+    for R in(Q_,Q_[::-1]):
+        h=[]
+        for p in R:
+            while len(h)>1 and cr(h[-2],h[-1],p)<=0:h.pop()
+            h.append(p)
+        o+=h[:-1]
+    return np.array(o)
+def pipe(pts,r,n=7):
+    """a round cord along some points"""
+    V_,F_=[],[];pts=[V(p) for p in pts]
+    for i,p in enumerate(pts):
+        d=(pts[min(i+1,len(pts)-1)]-pts[max(i-1,0)]).normalized();x=d.cross(V((.31,.17,.93))).normalized();y=d.cross(x);V_+=[tuple(p+(x*math.cos(j/n*r360)+y*math.sin(j/n*r360))*r) for j in range(n)]
+    for i in range(len(pts)-1):F_+=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for j in range(n)]
+    return V_,F_+[tuple(range(n))[::-1],tuple(range((len(pts)-1)*n,len(pts)*n))]
+def workboot(a,s_='R'):
+    """a boot that has seen some work: a rubber sole with treads, a stitched welt, a toe cap, eyelets and real laces"""
+    from mathutils.bvhtree import BVHTree
+    P_,W=X.body(a);w=W[s_+' Foot']+W[s_+' Toe0'];near=lambda P0,W0:(W0[s_+' Foot']+W0[s_+' Toe0']>.5);I=np.flatnonzero(w>.5);B_=P_[I];an=V(X.spot(a,s_+' Foot'));to=V(X.spot(a,s_+' Toe0'));d=V((to.x-an.x,to.y-an.y,0)).normalized();c=V((-d.y,d.x,0))
+    h=hull2(B_[B_[:,2]<5.][:,:2]);L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[h,h[:1]],axis=0),axis=1))];n=72;u=np.linspace(0,L[-1],n,endpoint=False);H=np.stack([np.interp(u,L,np.r_[h[:,i],h[:1,i]]) for i in(0,1)],1)
+    for _ in range(3):H=(np.roll(H,1,0)+2*H+np.roll(H,-1,0))/4
+    T_=np.roll(H,-1,0)-np.roll(H,1,0);N_=np.stack([T_[:,1],-T_[:,0]],1);N_/=np.linalg.norm(N_,axis=1,keepdims=True);N_*=np.sign((N_*(H-H.mean(0))).sum())
+    lug=lambda j:.75 if j%6 in(0,1) else -.12
+    R=[(-.5,2.7,0),(.50,2.7,0),(.66,2.5,0),(.66,1.75,0),(.50,1.65,0),(.50,1.45,0),(.70,1.35,0),(.70,None,0),(-.6,None,0)];V_=[];F_=[]
+    for q,z,_ in R:V_+=[(H[j,0]+N_[j,0]*q,H[j,1]+N_[j,1]*q,lug(j) if z is None else z) for j in range(n)]
+    for k in range(len(R)-1):F_+=[(k*n+j,k*n+(j+1)%n,(k+1)*n+(j+1)%n,(k+1)*n+j) for j in range(n)]
+    V_.append((*H.mean(0),.4));F_+=[((len(R)-1)*n+j,(len(R)-1)*n+(j+1)%n,len(R)*n) for j in range(n)]
+    o=X.attach(a,'sole'+s_,V_,F_,P.M('rubber',(.020,.017,.015),.55,bump=(30,.25,.02)));X.follow(a,o,V_,near=near)
+    st=[P.ellipsoid((H[j,0]+N_[j,0]*.28,H[j,1]+N_[j,1]*.28,2.76),(.20,.20,.10),6) for j in range(n)];g=P.join(*st);o=X.attach(a,'stitch'+s_,g[0],g[1],P.M('thread',(.70,.55,.28),.7));X.follow(a,o,g[0],near=near)
+    tree=BVHTree.FromPolygons([tuple(p) for p in P_],[tuple(f.vertices) for f in a.me.data.polygons if all(w[i]>.05 or P_[i][2]<24 for i in f.vertices)]);sd=1 if an.x>0 else -1
+    def touch(o_,r_):
+        q=tree.ray_cast(V(o_),V(r_).normalized());return (q[0],q[1]) if q[0] is not None else None
+    # the seam of the toe cap, twice
+    tip=max((V((p[0],p[1],0))-an).dot(d) for p in B_);S_=[]
+    for off in(6.3,6.8):
+        p=[]
+        for k in range(25):
+            v=(k/24*2-1)*5.6;q=touch(an+d*(tip-off+.10*v*v*.5)+c*v+V((0,0,30-an.z)),(0,0,-1))
+            if q and q[0].z>1.8:p.append(q[0]+q[1]*.05)
+        if len(p)>4:S_.append(pipe(p,.075))
+    if S_:g=P.join(*S_);o=X.attach(a,'seam'+s_,g[0],g[1],bpy.data.materials['thread']);X.follow(a,o,g[0],near=near)
+    # laces from eyelet to eyelet
+    E_=[];ax=(d*.60+V((0,0,.80))).normalized()
+    for i in range(3):
+        m=an+V((0,0,-5.8+1.45*i))+d*(9.4-1.75*i);r=[]
+        for sg in(-1,1):q=touch(m+c*(sg*1.75)+ax*25,-ax);r.append((q[0]+q[1]*.12,q[1]) if q else None)
+        if all(r):E_.append(r)
+    if len(E_)>1:
+        g=P.join(*[P.ellipsoid(tuple(p),(.30,.30,.30),10) for r in E_ for p,_ in r]);o=X.attach(a,'eyelet'+s_,g[0],g[1],P.M('brass',(.55,.38,.12),.25,1.));X.follow(a,o,g[0],near=lambda P0,W0:np.linalg.norm(P0-np.array(an),axis=1)<24)
+        C_=[]
+        for i,r in enumerate(E_):
+            for sg in(0,1):
+                for tgt in((E_[i+1][1-sg],) if i+1<len(E_) else ()):
+                    p,q=r[sg],tgt;nn=(p[1]+q[1]).normalized();C_.append(pipe([p[0].lerp(q[0],k/8)+nn*(.10+(.42+.14*sg)*math.sin(k/8*math.pi)) for k in range(9)],.17))
+        r=E_[0];nn=(r[0][1]+r[1][1]).normalized();C_.append(pipe([r[0][0].lerp(r[1][0],k/8)+nn*(.1+.4*math.sin(k/8*math.pi)) for k in range(9)],.17))
+        g=P.join(*C_);o=X.attach(a,'lace'+s_,g[0],g[1],P.M('lace',(.42,.26,.10),.8));X.follow(a,o,g[0],near=lambda P0,W0:np.linalg.norm(P0-np.array(an),axis=1)<24)
 def climb(s):
     """up, past everybody's windows, without a cut. Slow enough to look in"""
     _climb(s);t0=bar(26.5);b_=lambda t:beat(t)-B(26.5);bt=lambda b:float(spline([(-2,-.6),(0,.74),(5.9,4.72),(7.6,6.75),(10,9.2),(12,10.2)],b)[0]);ck=lambda t:t0+bt(b_(t))*BEAT;s.clock=ck;c0,m0=s.cam,s.mid;s.cam=lambda t:c0(ck(t));s.mid=lambda sh,im,z,M,ppm,t,w:m0(sh,im,z,M,ppm,ck(t),w);s.steady=.10;go=next(a for a in A.ALL if isinstance(a,P.Animal));go.path=mildpath(go.path,.11)
+    s.every=[(lambda w,t,m=m:m(w,w)) if callable(m) else m for m in s.every]      # our own light climbs with us
     for a in A.ALL:
         if a.name.startswith('Construction_Male'):a.free=True
     f0=4.2;fh=3.05;cu=[P.M('cu%d'%i,c,.9,sheen=.3) for i,c in enumerate(((.42,.05,.05),(.75,.72,.62),(.06,.22,.26),(.50,.30,.34),(.30,.20,.05)))];fr=P.M('frame',(.20,.11,.05),.45);pics=((.55,.30,.12),(.10,.25,.45),(.45,.12,.10),(.15,.35,.18),(.60,.48,.20))

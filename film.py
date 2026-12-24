@@ -117,7 +117,7 @@ def steady(sh,s=.15):
         return o
     sh.cam=g
 def render(name,make,f0,f1,out,W=1280,H=720,spp=24,step=1,log=True,frames=None,quick=False):
-    os.makedirs(out,exist_ok=True);t0=time.time();fresh();sh=Shot();sh.f0,sh.f1=f0,f1;sh.name=name;make(sh);E.flush_tubes();sh.span=SPAN.get(name);steady(sh);RS=float(os.environ.get('BASE','1'));w3,h3=int(round(W*RS/2))*2,int(round(H*RS/2))*2;sc=S.setup(w3,h3,sh.spp or spp,int(FPS));bpy.app.handlers.frame_change_pre.clear();sc.cycles.transparent_max_bounces=getattr(sh,'bounce',8);cam=S.camera((0,0,0),(0,1,0),35,10,2.8);bake(sh,f0,f1);bake_camera(sh,cam,f0,f1)
+    os.makedirs(out,exist_ok=True);t0=time.time();fresh();sh=Shot();sh.f0,sh.f1=f0,f1;sh.name=name;make(sh);E.flush_tubes();sh.span=SPAN.get(name);steady(sh);RS=float(os.environ.get('BASE','1'));w3,h3=int(round(W*RS/2))*2,int(round(H*RS/2))*2;sc=S.setup(w3,h3,sh.spp or spp,int(FPS));[(setattr(m,'use_limit_surface',False),setattr(m,'quality',1)) for o in bpy.data.objects for m in o.modifiers if m.type=='SUBSURF'];bpy.app.handlers.frame_change_pre.clear();sc.cycles.transparent_max_bounces=getattr(sh,'bounce',8);cam=S.camera((0,0,0),(0,1,0),35,10,2.8);bake(sh,f0,f1);bake_camera(sh,cam,f0,f1)
     for m in sh.every:
         if isinstance(m,tuple):moving(m[0],f0,f1,m[1],sh.clock)
     sc.render.use_motion_blur=bool(sh.blur);sc.render.motion_blur_shutter=sh.blur or .5;tmp=out+'/tmp%d_'%os.getpid();sc.render.filepath=tmp+'a.exr';zn=sc.node_tree.nodes['Z'];zn.base_path=out;zn.file_slots[0].path='tmp%d_z'%os.getpid();tb=time.time()-t0;tr=0

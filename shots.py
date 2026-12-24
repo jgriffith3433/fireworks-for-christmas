@@ -521,15 +521,16 @@ class Flower:
                 e=P.empty((sg*.0068,.0040,.0118),0,'feye',s_.head);P.mesh('ball',*P.ellipsoid((0,0,0),(.0050,.0056,.0036),18),w,e);p=P.mesh('pup',*P.ellipsoid((0,0,.0026),(.0022,.0027,.0014),12),bk,e);P.mesh('glint',*P.ellipsoid((.0010,.0014,.0040),(.0007,.0007,.0003),8),P.M('glint',(1,1,1),.1,emit=(1,1,1),es=3.),e);ld=P.mesh('lid',*P.ellipsoid((0,0,.0002),(.0056,.0062,.0042),18),P.M('lid',(.60,.32,.03),.7),e);s_.eye.append((e,ld,p))
             s_.mouth=P.mesh('mouth',*s_.lips(.5,.3),bk,s_.head);s_.tongue=P.mesh('tongue',*P.ellipsoid((0,-.0092,.0107),(.0034,.0022,.0012),12),P.M('tongue',(.75,.10,.12),.35),s_.head)
         NS=14;s_.stem=P.mesh('stem_',[(0,0,0)]*((NS+1)*8),[(i*8+j,i*8+(j+1)%8,(i+1)*8+(j+1)%8,(i+1)*8+j) for i in range(NS) for j in range(8)],s_.gr,s_.root);s_.NS=NS
-        for i,(z,a,L) in enumerate(((.03,.4,.05),(.055,2.7,.042))):v,f=petal_mesh(L,.012,.5);o=P.mesh('leaf',v,f,s_.gr,s_.root);o.location=(0,0,z);o.rotation_euler=(D_(-35),0,a+math.pi/2)
+        for i,(z,a,L) in enumerate(((.03,.4,.05),(.055,2.7,.042))):v,f=petal_mesh(L,.012,.5);o=P.mesh('leaf',v,f,s_.gr,s_.root);o.location=(0,0,z);o.rotation_euler=(D_(-35),0,a+math.pi/2);s_.__dict__.setdefault('leaf',[]).append((o,z,a))
     def lips(s_,wd,op):
         n=16;Vs,Fc=[],[]
         for i in range(n+1):u=i/n*2-1;x=u*.0088*(.6+.6*wd);c=-.0072+.0040*wd*(u*u);t=(.0006+.0052*op)*math.sqrt(max(0,1-u*u));z=.0122-.0062*((x*x+c*c)/.00038);Vs+=[(x,c+.0004,z+.0008),(x,c-t,z+.0008-.02*t)]
         for i in range(n):Fc.append((2*i,2*i+1,2*i+3,2*i+2))
         return Vs,Fc
     def __call__(s_,w,t):
-        q=s_.st(w);h=V(q['at']);s_.head.location=h;p,r,y=q.get('tip',(60,0,0));s_.head.rotation_euler=(D_(p),D_(r),D_(y));fl=q.get('flat',0);s_.head.scale=(s_.k*(1+.25*fl),s_.k*(1+.25*fl),s_.k*(1-.72*fl));op=q.get('open',1.)
+        q=s_.st(w);h=V(q['at']);s_.head.location=h;p,r,y=q.get('tip',(60,0,0));s_.head.rotation_euler=(D_(p),D_(r),D_(y));fl=q.get('flat',0);s_.head.scale=(s_.k*(1-.22*fl),s_.k*(1+.12*fl),s_.k*(1-.72*fl));op=q.get('open',1.)
         for i,(e,a,ring) in enumerate(s_.pet):j=q.get('jig',0)*math.sin(w*40+i*1.9);e.rotation_euler=(D_(-(1-op)*62-ring*6+(8+5*math.sin(i*2.3))*(1-fl)+j),0,D_(a+180+5*fl*math.sin(i*3.1)))
+        for i,(o,z,a) in enumerate(s_.leaf):o.location=V((0,0,z)).lerp(V((0,h.y*(.12+.22*i),.003)),fl);o.rotation_euler=(D_(-35*(1-fl)),0,a+math.pi/2)      # pressed flat, the leaves lie by the stem
         R=s_.head.rotation_euler.to_quaternion();d=R@V((0,0,-1));A0,B0,C0,D0=V((0,0,0)),V((q.get('sway',0),0,h.z*.55+.01)),h+d*.03,h+d*.004;Vs=[]
         for i in range(s_.NS+1):
             u=i/s_.NS;c=A0*(1-u)**3+B0*3*u*(1-u)**2+C0*3*u*u*(1-u)+D0*u**3;rr=.0026*(1-.25*u)
