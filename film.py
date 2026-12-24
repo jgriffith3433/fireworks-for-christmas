@@ -48,7 +48,7 @@ class Shot:
         s.cam=None;s.clock=lambda t:t;s.sky=None;s.every=[];s.snow=dict(n=5200,box=34.);s.light=(.05,.06,.09);s.lamps=[(x,2.6,3.7) for x in(-15,-5.4,5.8,15.5)];s.expo=1.25;s.warm=.02;s.sat=1.12;s.power=1.24;s.vig=.30;s.grain=.014;s.glare=.11;s.haze=(.018,.013,.012);s.hazeon=True;s.after=None;s.mid=None;s.smoke=None;s.spp=None;s.blur=.5;s.flat=None;s.air=.0009;s.__dict__.update(k)
 def curves(act,path,vals,fr,grp,keep=None):
     for i in range(vals.shape[1]):
-        c=act.fcurves.new(path,index=i,action_group=grp);c.keyframe_points.add(len(fr));co=np.empty(len(fr)*2,np.float32);co[0::2]=fr;co[1::2]=vals[:,i];c.keyframe_points.foreach_set('co',co);c.keyframe_points.foreach_set('interpolation',[1]*len(fr));c.update()
+        c=act.fcurves.new(path,index=i,action_group=grp) if vals.shape[1]>1 else act.fcurves.new(path,action_group=grp);c.keyframe_points.add(len(fr));co=np.empty(len(fr)*2,np.float32);co[0::2]=fr;co[1::2]=vals[:,i];c.keyframe_points.foreach_set('co',co);c.keyframe_points.foreach_set('interpolation',[1]*len(fr));c.update()
 def assign(o,act):
     ad=o.animation_data or o.animation_data_create();ad.action=act
     if getattr(act,'slots',None) and ad.action_slot is None:ad.action_slot=act.slots[0]
@@ -67,7 +67,15 @@ def bake(shot,f0,f1):
             b=a.arm.pose.bones[j];b.rotation_mode='QUATERNION'
             if still[j]:b.rotation_quaternion=[float(x) for x in QS[0,j]]
             else:curves(act,'pose.bones["%s"].rotation_quaternion'%a.names[j],QS[:,j],fr,'p')
-        curves(act,'location',L,fr,'o');curves(act,'rotation_quaternion',R,fr,'o');assign(a.arm,act);ar=bpy.data.actions.new(a.name+'_at');curves(ar,'location',RL,fr,'o');a.root.rotation_euler=(0,0,float(RY[0]));y=np.zeros((len(fr),3),np.float32);y[:,2]=np.unwrap(RY[:,0]);curves(ar,'rotation_euler',y,fr,'o');assign(a.root,ar)
+        curves(act,'location',L,fr,'o');curves(act,'rotation_quaternion',R,fr,'o');assign(a.arm,act)
+        fc=getattr(a,'faces',None)
+        if fc and a.me.data.shape_keys:
+            K=[fc(shot.clock(f/FPS)) for f in fr];ka=bpy.data.actions.new(a.name+'_face')
+            for kb in a.me.data.shape_keys.key_blocks[1:]:
+                for n_,ids in A.FACE.items():
+                    if kb.name[:5] in ids and n_ in K[0]:curves(ka,'key_blocks["%s"].value'%kb.name,np.array([[k.get(n_,0.)] for k in K],np.float32),fr,'f')
+            assign(a.me.data.shape_keys,ka)
+        ar=bpy.data.actions.new(a.name+'_at');curves(ar,'location',RL,fr,'o');a.root.rotation_euler=(0,0,float(RY[0]));y=np.zeros((len(fr),3),np.float32);y[:,2]=np.unwrap(RY[:,0]);curves(ar,'rotation_euler',y,fr,'o');assign(a.root,ar)
 def bake_camera(shot,cam,f0,f1):
     fr=np.arange(f0-1,f1+2);L,R,ln,fo=[],[],[],[]
     for f in fr:
@@ -84,12 +92,14 @@ def moving(o,f0,f1,fn,clock=lambda t:t):
     assign(o,a)
 def fresh():
     bpy.ops.wm.read_factory_settings(use_empty=True);A.reset();E._tubes.clear();X._w.clear();bpy.context.scene.render.fps=int(FPS)
-def render(name,make,f0,f1,out,W=1280,H=720,spp=24,step=1,log=True):
-    os.makedirs(out,exist_ok=True);t0=time.time();fresh();sh=Shot();sh.f0,sh.f1=f0,f1;make(sh);E.flush_tubes();sc=S.setup(W,H,sh.spp or spp,int(FPS));bpy.app.handlers.frame_change_pre.clear();cam=S.camera((0,0,0),(0,1,0),35,10,2.8);bake(sh,f0,f1);bake_camera(sh,cam,f0,f1)
+def render(name,make,f0,f1,out,W=1280,H=720,spp=24,step=1,log=True,frames=None):
+    os.makedirs(out,exist_ok=True);t0=time.time();fresh();sh=Shot();sh.f0,sh.f1=f0,f1;sh.name=name;make(sh);E.flush_tubes();sc=S.setup(W,H,sh.spp or spp,int(FPS));bpy.app.handlers.frame_change_pre.clear();cam=S.camera((0,0,0),(0,1,0),35,10,2.8);bake(sh,f0,f1);bake_camera(sh,cam,f0,f1)
     for m in sh.every:
         if isinstance(m,tuple):moving(m[0],f0,f1,m[1],sh.clock)
     sc.render.use_motion_blur=bool(sh.blur);sc.render.motion_blur_shutter=sh.blur or .5;tmp=out+'/tmp%d_'%os.getpid();sc.render.filepath=tmp+'a.exr';zn=sc.node_tree.nodes['Z'];zn.base_path=out;zn.file_slots[0].path='tmp%d_z'%os.getpid();tb=time.time()-t0;tr=0
-    for f in range(f0,f1,step):
+    frames=frames or list(range(f0,f1,step))
+    for f in frames:
+        if getattr(sh,'black',None) and sh.black(f):T.save(out+'/%05d.jpg'%f,sh.flat(sh,np.zeros((H,W,3),np.uint8),f/FPS,None,None),95);continue
         t=f/FPS;w=sh.clock(t);dt=max(1e-4,(sh.clock(t+.01)-sh.clock(t-.01))/.02)/FPS*(sh.blur or .5);ln,fo,lo=sh.L[f];cam.data.lens=ln;cam.data.dof.focus_distance=max(.05,fo)
         if sh.sky:sh.sky.set(w,f)
         E.flow(w)
@@ -98,7 +108,7 @@ def render(name,make,f0,f1,out,W=1280,H=720,spp=24,step=1,log=True):
         t1=time.time();sc.frame_set(f);bpy.ops.render.render(write_still=True);tr+=time.time()-t1;zp=out+'/tmp%d_z%04d.exr'%(os.getpid(),f);im=T.exr(tmp+'a.exr');z=T.exr(zp);z=z[...,0].copy(order='C') if z.ndim==3 else z;os.remove(zp)
         T.save(out+'/%05d.jpg'%f,finish(sh,im,z,f,t,w,dt,cam,W,H),95)
         if log:print('%s frame %d  %.1f s'%(name,f,time.time()-t1),flush=True)
-    os.path.exists(tmp+'a.exr') and os.remove(tmp+'a.exr');n=len(range(f0,f1,step));print('%s: built in %.0f s, %.1f s a frame'%(name,tb,tr/max(n,1)),flush=True)
+    os.path.exists(tmp+'a.exr') and os.remove(tmp+'a.exr');n=len(frames);print('%s: built in %.0f s, %.1f s a frame'%(name,tb,tr/max(n,1)),flush=True)
 def finish(sh,im,z,f,t,w,dt,cam,W,H):
     M=S.matrix(cam,W,H);ln,fo,lo=sh.L[f];ppm=W*ln/36;rng=f
     if sh.hazeon:far=np.clip((z-200)/1500,0,1)[...,None];im=im*(1-far*.4)+np.array(sh.haze,np.float32)*far

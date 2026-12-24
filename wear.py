@@ -84,14 +84,16 @@ def headmap(a,pad=.8,nu=40,nv=14,lo=-.15):
     M[M==0]=np.median(M[M>0])
     for _ in range(4):
         X=np.pad(M,((1,1),(0,0)),'edge');Y=np.concatenate([M[:,-1:],M,M[:,:1]],1);M=np.maximum(M*.0+(X[:-2]+X[2:]+Y[:,:-2]+Y[:,2:]+2*M)/6,M*.985)
+    k=next(i for i in range(nv+1) if lo+(math.pi/2-lo)*i/nv>=.34)
+    for i in range(k):M[i]=np.minimum(M[i],M[k]*(1.015+.012*(k-i)))      # not over the ears
     return c,M+pad,nu,nv,lo
-def beanie(a,c,name,pom=None,kind='knit',tall=1.17):
+def beanie(a,c,name,pom=None,kind='knit',tall=1.12):
     ce,M,nu,nv,lo=headmap(a);V,F,UV=[],[],[];brim=3
     rows=[]
     for i in range(nv+1):
-        t=lo+(math.pi/2-lo)*i/nv;rows.append((t,M[i]*(1+(tall-1)*(i/nv)**1.5)+(1.15 if i<brim else .75 if i==brim else .1)+.22*np.sin(np.arange(nu)*.9+i*1.3)*(i>brim)))
+        t=lo+(math.pi/2-lo)*i/nv;rows.append((t,M[i]*(1+(tall-1)*(i/nv)**1.5)+(.45,.75,.70,.25)[min(i,3)]+.20*np.sin(np.arange(nu)*.9+i*1.3)*(i>brim)))
     for i,(t,r) in enumerate(rows):
-        for j in range(nu):p=j/nu*math.tau;V.append(tuple(ce+np.array([math.cos(t)*math.cos(p),math.cos(t)*math.sin(p),math.sin(t)])*r[j]*np.array([1,1,1.])))
+        for j in range(nu):p=j/nu*math.tau;q=t-.17*math.sin(p)*(1-i/nv);V.append(tuple(ce+np.array([math.cos(q)*math.cos(p),math.cos(q)*math.sin(p),math.sin(q)])*r[j]))
     for i in range(nv):
         for j in range(nu):
             k=(j+1)%nu;F.append((i*nu+j,i*nu+k,(i+1)*nu+k,(i+1)*nu+j));u=lambda x:x*1.6;UV.extend(((u(j),i*1.4),(u(j+1),i*1.4),(u(j+1),i*1.4+1.4),(u(j),i*1.4+1.4)))

@@ -58,12 +58,12 @@ def facade():
     warm=g.ramp(rs.outputs[1],(0,(1.,.47,.16)),(.45,(1.,.60,.29)),(.72,(1.,.78,.52)),(.90,(.86,.92,1.)),(1,(.60,.78,1.)))
     room=g.math('ADD',.35,g.math('MULTIPLY',.9,fv));fur=g.n('TexNoise',noise_dimensions='3D',i_Scale=1.0);c3=g.n('CombineXYZ',i_0=g.math('MULTIPLY',sp.outputs[0],1.7),i_1=g.math('MULTIPLY',sp.outputs[1],1.3),i_2=seed);g.set(fur.inputs['Vector'],c3.outputs[0])
     e=g.math('MULTIPLY',g.math('MULTIPLY',m,on),g.math('MULTIPLY',room,g.math('MULTIPLY',g.math('POWER',rs.outputs[2],3.0),g.rng(fur.outputs[0],.3,.7,.35,1.25))))
-    street=g.math('MULTIPLY',g.math('POWER',2.718,g.math('MULTIPLY',sp.outputs[1],-.22)),.12)
+    street=g.math('MULTIPLY',g.math('POWER',2.718,g.math('MULTIPLY',sp.outputs[1],-.30)),.05)
     wall=g.ramp(g.math('FRACT',g.math('MULTIPLY',seed,.618)),(0,(.16,.10,.075)),(.3,(.24,.20,.16)),(.55,(.13,.13,.14)),(.8,(.20,.16,.12)),(1,(.09,.095,.11)));dirt=g.n('TexNoise',i_Scale=.05,i_Detail=6.);wall=g.mix(g.math('MULTIPLY',dirt.outputs[0],.55),wall,(.03,.03,.035,1))
     dk=g.n('VectorMath',operation='SCALE');g.set(dk.inputs[0],wall);dk.inputs['Scale'].default_value=CITY['wall'];base=g.mix(m,dk.outputs[0],(.012,.016,.022,1));b=g.n('BsdfPrincipled');g.set(b.inputs['Base Color'],base);g.set(b.inputs['Roughness'],g.math('ADD',.08,g.math('MULTIPLY',.7,g.math('SUBTRACT',1.,m))));g.set(b.inputs['Specular IOR Level'],g.math('ADD',.3,g.math('MULTIPLY',m,.5)))
     ec=g.n('VectorMath',operation='SCALE');g.set(ec.inputs[0],warm);g.set(ec.inputs['Scale'],e);sc=g.n('VectorMath',operation='SCALE',i_0=(1.,.50,.20));g.set(sc.inputs['Scale'],street);ad=g.n('VectorMath',operation='ADD');g.set(ad.inputs[0],ec.outputs[0]);g.set(ad.inputs[1],sc.outputs[0]);g.set(b.inputs['Emission Color'],ad.outputs[0]);b.inputs['Emission Strength'].default_value=CITY['gain'];g.t.nodes.active=b;b.name='FACADE'
     g.surf(b.outputs[0]);g.m.cycles.emission_sampling='NONE';return g.m
-CITY={'gain':3.6,'wall':.42}
+CITY={'gain':2.6,'wall':.42}
 def simple(name,c,r=.6,metal=0,emit=None,es=1,sheen=0,sss=0,bump=None):
     g=G(name);b=g.n('BsdfPrincipled');b.inputs['Base Color'].default_value=(*c,1);b.inputs['Roughness'].default_value=r;b.inputs['Metallic'].default_value=metal;b.inputs['Sheen Weight'].default_value=sheen
     if emit:b.inputs['Emission Color'].default_value=(*emit,1);b.inputs['Emission Strength'].default_value=es;g.m.cycles.emission_sampling='NONE'
@@ -88,7 +88,7 @@ def city(seed=4):
     def block(P,h):
         A=sum(P[i][0]*P[(i+1)%len(P)][1]-P[(i+1)%len(P)][0]*P[i][1] for i in range(len(P)))
         if A<0:P=P[::-1]
-        cx=sum(p[0] for p in P)/len(P);cy=sum(p[1] for p in P)/len(P);gl=1. if (h>90 and r.random()<.5) else r.random()*.35;st=dict(seed=r.random()*500,cw=(1.5+r.random()*.8) if gl>.5 else 2.3+r.random()*1.3,ch=3.9 if gl>.5 else 3.2+r.random()*.5,occ=(.24+.25*r.random()**1.6) if h>60 else .24+.15*r.random(),glass=gl)
+        cx=sum(p[0] for p in P)/len(P);cy=sum(p[1] for p in P)/len(P);gl=1. if (h>90 and r.random()<.5) else r.random()*.35;st=dict(seed=r.random()*500,cw=(1.5+r.random()*.8) if gl>.5 else 2.3+r.random()*1.3,ch=3.9 if gl>.5 else 3.2+r.random()*.5,occ=(.17+.24*r.random()**1.6) if h>60 else .17+.14*r.random(),glass=gl)
         sh=lambda k:[((p[0]-cx)*k+cx,(p[1]-cy)*k+cy) for p in P]
         if h>110 and gl<.35 and r.random()<.75:
             z=0;k=1.

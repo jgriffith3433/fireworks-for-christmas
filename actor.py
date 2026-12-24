@@ -4,7 +4,7 @@ import bpy,os,math,glob
 import numpy as np
 from mathutils import Vector,Quaternion,Matrix,Euler
 HERE='/home/claude/film/';FPS=30.
-CAST={'dad':'Male_Adult_05','girl':'Female_Child_01','mom':'Female_Adult_09','man':'Male_Adult_13','teen':'Male_Adult_18','santa':'Gardener_Male_01','granny':'Business_Female_02','he':'Male_Adult_07','she':'Female_Adult_11','boy':'Male_Child_01','cop':'Police_Male_03','pyro':'Construction_Female_01','works1':'Construction_Male_07','works2':'Construction_Male_08','driver':'Delivery_Male_01','nurse':'Medical_Female_01','cleaner':'Construction_Male_05','pilot1':'Pilot_Male_01','pilot2':'Pilot_Female_02'}
+CAST={'dad':'Male_Adult_05','girl':'Female_Child_01','mom':'Female_Adult_09','man':'Male_Adult_13','teen':'Male_Adult_18','santa':'Business_Male_07','granny':'Business_Female_02','he':'Male_Adult_07','she':'Female_Adult_11','boy':'Male_Child_01','cop':'Police_Male_03','pyro':'Construction_Female_01','works1':'Construction_Male_07','works2':'Construction_Male_08','driver':'Delivery_Male_01','nurse':'Medical_Female_02','cleaner':'Construction_Male_05','pilot1':'Pilot_Male_01','pilot2':'Pilot_Female_02'}
 def qmul(a,b):
     w,x,y,z=np.moveaxis(a,-1,0);W,X,Y,Z=np.moveaxis(b,-1,0);return np.stack([w*W-x*X-y*Y-z*Z,w*X+x*W+y*Z-z*Y,w*Y-x*Z+y*W+z*X,w*Z+x*Y-y*X+z*W],-1)
 def slerp(a,b,k):
@@ -17,9 +17,12 @@ class Clip:
         for i in range(1,s.n):
             if s.rq[i]@s.rq[i-1]<0:s.rq[i]*=-1
         s.idx={n:i for i,n in enumerate(s.names)}
+        v=(s.loc[-1]-s.loc[0])/s.len;s.v=float(np.hypot(v[0],v[1]));s.walks=s.v>.4 and s.len<3
+        if s.walks:s.loc=s.loc-v[None]*(np.arange(s.n)/FPS)[:,None]*np.array([1,1,0])-s.loc[0]*np.array([1,1,0])
     def at(s,t,loop=True):
         """pose at t seconds. At the end it melts back into the beginning"""
         F=.5;L=s.len-F if loop else s.len
+        if s.walks:return s._at(t%s.len)
         if loop:
             u=t%L;Q,l,r=s._at(u)
             if u<F and t>=L:k=u/F;k=k*k*(3-2*k);a=s._at(L+u);Q=slerp(a[0],Q,k);l=a[1]*(1-k)+l*k;r=slerp(a[2],r,k)
@@ -34,8 +37,40 @@ _lib={}
 def load(k):
     if k in _lib:return _lib[k]
     with bpy.data.libraries.load(HERE+'people/'+k+'.blend') as (a,b):b.objects=[o for o in a.objects if o in(k+'_rig',k+'_body')]
-    o={x.type:x for x in b.objects};_lib[k]=(o['ARMATURE'],o['MESH']);return _lib[k]
+    o={x.type:x for x in b.objects};_lib[k]=(o['ARMATURE'],o['MESH'])
+    if k=='Business_Female_02':specs(o['MESH'])
+    else:extras(k,o['MESH'])
+    for m in o['MESH'].data.materials:
+        if m and 'opacity' in m.name and not m.get('fixed'):hair(m)
+    return _lib[k]
+def picture(n):return bpy.data.images.load(HERE+'tex/'+n,check_existing=True)
+SLOTS={}
+def extras(k,o):
+    """hats, helmets and tools have pictures of their own. Nobody brings a gun to a party"""
+    import json,re
+    if not SLOTS:SLOTS.update(json.load(open(HERE+'slots.json')))
+    for i,n in enumerate(SLOTS.get(k,[])):
+        if i>=len(o.data.materials) or any(q in n for q in('body','head')) or n.endswith('opacity'):continue
+        idn,x=n.split('_',1);x={'equpiment':'equipment'}.get(x,x);f='1024_%s_%s_color.jpg'%(idn,x)
+        if x=='pistol' or not os.path.exists(HERE+'tex/'+f):
+            m=bpy.data.materials.get('gone') or bpy.data.materials.new('gone')
+            if not m.use_nodes or 'T' not in m.node_tree.nodes:m.use_nodes=True;t=m.node_tree;t.nodes.clear();a=t.nodes.new('ShaderNodeBsdfTransparent');a.name='T';b=t.nodes.new('ShaderNodeOutputMaterial');t.links.new(a.outputs[0],b.inputs[0])
+            o.data.materials[i]=m;continue
+        m=o.data.materials[0].copy();m.name=k+'_'+x;o.data.materials[i]=m
+        for nd in m.node_tree.nodes:
+            if nd.type=='TEX_IMAGE' and nd.image:
+                g=f.replace('_color','_normal') if 'normal' in nd.image.name else f.replace('_color','_specular') if 'specular' in nd.image.name else f
+                if os.path.exists(HERE+'tex/'+g):nd.image=picture(g);continue
+                for l in list(nd.outputs[0].links):m.node_tree.links.remove(l)
+def specs(o):
+    """one lady had her glasses on her hair and the other way round"""
+    M=o.data.materials;h=M[2];im=next(n for n in h.node_tree.nodes if n.type=='TEX_IMAGE' and n.outputs['Alpha'].is_linked);g=h.copy();g.name='glasses_opacity';M[3]=g;im.image=picture('1024_f015_opacity_color.png');hs=h.node_tree.nodes.get('HS')
+    if hs:hs.inputs['Saturation'].default_value=.18;hs.inputs['Value'].default_value=1.75
+def hair(m):
+    """hair is made of flat strips: light it softly from where we stand, so that no strip turns black"""
+    m['fixed']=1;t=m.node_tree;N=t.nodes.new;L=t.links.new;p=next(n for n in t.nodes if n.type=='BSDF_PRINCIPLED');g=N('ShaderNodeNewGeometry');a=N('ShaderNodeVectorMath');a.operation='SCALE';a.inputs['Scale'].default_value=.55;L(g.outputs['True Normal'],a.inputs[0]);b=N('ShaderNodeVectorMath');b.operation='SCALE';b.inputs['Scale'].default_value=.45;L(g.outputs['Incoming'],b.inputs[0]);c=N('ShaderNodeVectorMath');c.operation='ADD';L(a.outputs[0],c.inputs[0]);L(b.outputs[0],c.inputs[1]);d=N('ShaderNodeVectorMath');d.operation='NORMALIZE';L(c.outputs[0],d.inputs[0]);L(d.outputs[0],p.inputs['Normal']);p.inputs['Roughness'].default_value=.55;p.inputs['Specular IOR Level'].default_value=.3
 ALL=[]
+FACE={'smile':('AK_44','AK_45'),'open':('AK_25',),'blink':('AK_09','AK_10'),'wide':('AK_21','AK_22'),'brow':('AK_03','AK_04','AK_05'),'frown':('AK_30','AK_31'),'angry':('AK_01','AK_02'),'squint':('AK_19','AK_20'),'up':('AK_17','AK_18'),'down':('AK_11','AK_12'),'cheek':('AK_07','AK_08'),'o':('AK_32',)}
 ease=lambda x:(lambda k:k*k*(3-2*k))(min(1,max(0,x)))
 class Actor:
     """who, where, facing. play: [(from which second, movement, where in it to start, how fast), ...]"""
@@ -50,6 +85,7 @@ class Actor:
         s.me.data.polygons.foreach_set('use_smooth',[True]*len(s.me.data.polygons))
         if smooth:m=s.me.modifiers.new('smooth','SUBSURF');m.levels=0;m.render_levels=1
         s.play=[(0.,play,start,speed)] if isinstance(play,str) else play;s.where=at;s.yaw=yaw;s.path=None;s.over=[];s.names=[b.name for b in s.arm.pose.bones];s.leg=A['rest'];s.inv=np.array([tuple(((b.parent.matrix_local.inverted()@b.matrix_local) if b.parent else b.matrix_local).to_quaternion().inverted()) for b in A.data.bones],np.float32);s.maps={};s.arm.rotation_mode='QUATERNION';s.extra=[];s.dance=None;ALL.append(s)
+        if M.data.shape_keys:s.face(blink=.10,squint=.22)
     def mapping(s,c):
         if c.name not in s.maps:s.maps[c.name]=np.array([c.idx.get(n,-1) for n in s.names])
         return s.maps[c.name]
@@ -66,9 +102,12 @@ class Actor:
         q,l,r,at,yaw=s.compute(t);s.arm.pose.bones.foreach_set('rotation_quaternion',np.asarray(q).ravel().astype(np.float32));s.arm.location=l;s.arm.rotation_quaternion=r;s.root.location=at;s.root.rotation_euler=(0,0,yaw)
         for f in s.extra:f(s,t)
         s.arm.update_tag(refresh={'OBJECT','DATA'});s.root.update_tag()
+    def walk(s,mv,frm,yaw,t0=0.,beats=None,speed=1.,start=0.):
+        """walks from somewhere, facing yaw, being there at t0. beats=2: two steps every two beats of the song"""
+        c=clip(mv);sp=c.len/(beats*.44836) if beats else speed;v=c.v*sp*s.leg/(.895 if mv[0]=='m' else .923)*s.root.scale[0];d=Vector((math.sin(yaw),-math.cos(yaw),0));s.play=[(0.,mv,start-.3886*sp if beats else start,sp)];s.path=lambda t:(tuple(Vector(frm)+d*v*(t-t0)),yaw);s.v=v;return s
     def face(s,**k):
         """smile=.6, open=.2, blink=1 ..."""
-        W={'smile':('AK_44','AK_45'),'open':('AK_25',),'blink':('AK_09','AK_10'),'wide':('AK_21','AK_22'),'brow':('AK_03','AK_04','AK_05'),'frown':('AK_30','AK_31'),'angry':('AK_01','AK_02'),'squint':('AK_19','AK_20'),'up':('AK_17','AK_18'),'down':('AK_11','AK_12'),'cheek':('AK_07','AK_08'),'o':('AK_32',)}
+        W=FACE
         for kb in s.me.data.shape_keys.key_blocks[1:]:
             for n,v in k.items():
                 if kb.name[:5] in W[n]:kb.value=v

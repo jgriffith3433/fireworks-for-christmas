@@ -70,6 +70,7 @@ def solve(a,q,l,r,P):
         if kind=='t':T=sh+Tq@v*al;lift=up
         elif kind=='w':T=sh+v*al;lift=up
         elif kind=='p':T=Pp[0]+(r1@r.inverted())@v*k;lift=-.3
+        elif kind=='r':T=v*1.;lift=up-1.25
         elif kind=='h':T=Pp[i['Head']]+(W[i['Head']]@W0[i['Head']].inverted())@v*k;lift=.5
         cl=rad(max(0,min(1,(lift-.05)/.8))*26)*sg;cw=Q(Tq@V((0,1,0)),-cl)@W[i[s+' Clavicle']];put(s+' Clavicle',cw);W,Pp=g.fk(q,l1,r1);sh=Pp[i[s+' UpperArm']]
         if kind=='t':T=sh+Tq@v*al
@@ -159,6 +160,13 @@ def mirror(P):
 def loud(P,g):
     """how much somebody gives it"""
     o=dict(P);h=P['hips'];o['hips']=tuple(x*g for x in h);o['chest']=tuple(x*g for x in P['chest']);o['head']=tuple(x*g for x in P['head']);return o
+class Act:
+    """somebody doing something: fn(t) says where hips, hands and feet are. None leaves the recorded movement alone"""
+    def __init__(s,a,fn,k=lambda t:1.):s.a=a;a.rig=getattr(a,'rig',None) or Rig(a);s.fn=fn;s.k=k;a.dance=s
+    def __call__(s,q,l,r,t):
+        k=s.k(t);P=s.fn(t) if k>0 else None
+        if P is None:return q,l,r
+        o=solve(s.a,q,l,r,P);return o if k>=1 else (A.slerp(q,np.array(o[0]),k),np.array(l)*(1-k)+np.array(o[1])*k,A.slerp(np.array(r),np.array(o[2]),k))
 class Dancer:
     """routine: [(beat it starts on, step), ...]. late: in beats. gain: how much they give it. flip: the other way round"""
     def __init__(s,a,routine,late=0.,gain=1.,flip=False,mix=1.,seed=1,swing=0.):
