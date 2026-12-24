@@ -1,24 +1,72 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Fireworks for Christmas</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="description" content="A small, silly, heartfelt film that plays live in your browser. You are the firework.">
-<meta name="claude:search" content="Fireworks for Christmas: a music film drawn live in the browser. You are the firework, and one tired Christmas song turns a whole world of grey coats into dancers. Press play; there is a scrub bar and full screen. Real-time 3D, a snowy city at night, fireworks, a lost Santa hat and a folding chair.">
-<meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fireworks for Christmas</title>
+<meta name="description" content="A song everybody is sick of turns the whole world into the same happy idiot for two minutes.">
+<meta property="og:title" content="Fireworks for Christmas">
+<meta property="og:description" content="A song everybody is sick of turns the whole world into the same happy idiot for two minutes.">
+<meta property="og:image" content="https://jgriffith3433.github.io/fireworks-for-christmas/poster.jpg">
+<meta property="og:type" content="video.other">
+<meta name="theme-color" content="#05060c">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g stroke='%23ffc46b' stroke-width='2.4' stroke-linecap='round'><path d='M16 4v7M16 21v7M4 16h7M21 16h7M7.5 7.5l5 5M19.500 19.500l5 5M24.500 7.500l-5 5M12.500 19.500l-5 5'/></g></svg>">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font:16px/1.4 "Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-#film{position:fixed;inset:0;width:100%;height:100%;display:block}
-#top{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:env(safe-area-inset-top) 24px env(safe-area-inset-bottom);background:radial-gradient(ellipse at 50% 42%,rgba(0,0,0,.10),rgba(0,0,0,.62));transition:opacity .6s}
-#top.off{opacity:0;pointer-events:none}h1{font-size:clamp(34px,8.6vw,84px);line-height:1;margin:0 0 14px;font-weight:800;letter-spacing:-.02em;text-shadow:0 2px 30px rgba(0,0,0,.6)}p{margin:0 0 26px;max-width:30em;opacity:.86;text-shadow:0 1px 12px #000}
-button,label.b{font:inherit;color:#fff;background:none;border:0;cursor:pointer}.go{font-weight:800;font-size:21px;background:#d8202c;border-radius:99px;padding:15px 38px;min-width:170px;box-shadow:0 6px 40px rgba(216,32,44,.55)}.go[disabled]{background:#3a3f49;box-shadow:none;cursor:default}
-.b{margin-top:16px;padding:10px 14px;opacity:.86;text-decoration:underline;text-underline-offset:4px;display:inline-block}#note{font-size:14px;opacity:.7;margin-top:14px;min-height:1.4em}
-#bar{position:fixed;left:0;right:0;bottom:0;padding:34px max(14px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:flex;align-items:center;gap:10px;background:linear-gradient(transparent,rgba(0,0,0,.75));transition:opacity .35s}#bar.off{opacity:0;pointer-events:none}
-#bar button{width:46px;height:46px;flex:none;display:grid;place-items:center}#bar svg{width:24px;height:24px;fill:#fff}#seek{flex:1;height:44px;position:relative;touch-action:none;cursor:pointer}#seek i{position:absolute;left:0;right:0;top:20px;height:4px;border-radius:4px;background:rgba(255,255,255,.28)}#seek b{position:absolute;left:0;top:20px;height:4px;border-radius:4px;background:#ffb52e;width:0}#seek b::after{content:"";position:absolute;right:-8px;top:-6px;width:16px;height:16px;border-radius:50%;background:#fff}
-#time{font-variant-numeric:tabular-nums;font-size:14px;min-width:42px;text-align:center}#shot{position:fixed;left:max(16px,env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));font-size:15px;text-shadow:0 1px 8px #000,0 0 2px #000;opacity:0;transition:opacity .3s}#shot.on{opacity:.95}
-body.no #top p::before{content:"This film needs a browser with WebGL 2. ";color:#ffb52e}
-</style></head>
-<body><canvas id="film"></canvas>
-<div id="shot"></div>
-<div id="bar" class="off"><button id="pp" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path id="ico" d="M7 4l14 8-14 8z"/></svg></button><div id="seek" role="slider" aria-label="Position"><i></i><b></b></div><span id="time">0:00</span><button id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg></button></div>
-<div id="top"><h1>Fireworks for Christmas</h1><p id="say">One tired song. One whole world. You are the firework.</p><button class="go" id="go" disabled>Loading</button><label class="b" id="pickL" hidden>Pick your song file<input type="file" id="pick" accept="audio/*,.mp3" hidden></label><div id="note"></div></div>
-<script>window.STILLS=location.search.includes('stills');const VER='?v=4';for(const f of['util','gl','post','film','fire','city','kit','people','dance','looks','signs','sets','render','staging','feed','show1','show2','sound','main'])document.write('<script src="js/'+f+'.js'+VER+'"><\/script>')</script>
-</body></html>
+:root{--gold:#ffd9a0;--ink:#05060c;color-scheme:dark}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--ink);color:#f3ead9;font:16px/1.45 Georgia,"Times New Roman",serif;overflow:hidden}
+#stage{position:fixed;inset:0;display:grid;place-items:center;background:var(--ink)}
+video{display:block;width:100%;height:100%;object-fit:contain;background:var(--ink)}
+.over{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .6s}
+.over[hidden]{display:none}
+#play{appearance:none;border:1.5px solid rgba(255,217,160,.75);width:104px;height:104px;border-radius:50%;background:rgba(10,10,18,.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer;display:grid;place-items:center;transition:transform .2s,background .2s}
+#play:hover{background:rgba(60,34,10,.55);transform:scale(1.05)}
+#play:focus-visible,#bar:focus-visible,.b:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+#play svg{width:38px;height:38px;margin-left:6px;fill:var(--gold)}
+#cover{background:linear-gradient(#0000 55%,#05060ccc)}
+#cover p{position:absolute;left:0;right:0;bottom:calc(22px + env(safe-area-inset-bottom));text-align:center;color:#e8d6b8;font-size:15px;padding:0 20px}
+#ui{position:absolute;left:0;right:0;bottom:0;padding:44px calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));display:flex;align-items:center;gap:14px;background:linear-gradient(#0000,#000b);opacity:0;transition:opacity .35s;pointer-events:none}
+.show #ui{opacity:1;pointer-events:auto}
+.b{appearance:none;border:0;background:none;color:inherit;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;flex:none}
+.b svg{width:24px;height:24px;fill:currentColor}
+#bar{flex:1;height:44px;cursor:pointer;display:flex;align-items:center;touch-action:none}
+#bar i{display:block;height:4px;width:100%;border-radius:2px;background:linear-gradient(var(--gold),var(--gold)) 0/var(--p,0%) 100% no-repeat,#ffffff3a}
+#t{font:13px/1 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#e8d6b8;flex:none}
+#turn{display:none;position:absolute;left:0;right:0;top:calc(50% + 30vw + 26px);text-align:center;color:#a99a84;font-size:15px}
+@media (orientation:portrait){#turn{display:block}.playing #turn{opacity:0;transition:opacity 1s 3s}video{object-fit:contain}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="v" playsinline webkit-playsinline preload="metadata" poster="poster.jpg" aria-label="Fireworks for Christmas, a music film">
+    <source src="film.mp4" type="video/mp4">
+  </video>
+  <div id="turn">Turn your phone sideways for the big version</div>
+  <div id="cover" class="over"><button id="play" aria-label="Play the film"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z"/></svg></button><p>Sound on. It’s that song again.</p></div>
+  <div id="ui">
+    <button class="b" id="pp" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="ppi" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+    <div id="bar" role="slider" tabindex="0" aria-label="Position in the film" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+    <span id="t">0:00</span>
+    <button class="b" id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v2H6v5H4zM13 4h7v7h-2V6h-5zM4 13h2v5h5v2H4zM18 13h2v7h-7v-2h5z"/></svg></button>
+  </div>
+</div>
+<script>
+const $=i=>document.getElementById(i),v=$('v'),st=$('stage'),cover=$('cover'),bar=$('bar');let hide;
+const wake=()=>{st.classList.add('show');clearTimeout(hide);hide=setTimeout(()=>{if(!v.paused)st.classList.remove('show')},2200)};
+const fmt=s=>(s/60|0)+':'+String(s%60|0).padStart(2,'0');
+const full=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(st.requestFullscreen)st.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen()};
+const start=()=>{v.play().then(()=>{cover.style.opacity=0;setTimeout(()=>cover.hidden=true,600)}).catch(()=>{})};
+const toggle=()=>v.paused?start():v.pause();
+$('play').onclick=e=>{e.stopPropagation();start()};$('pp').onclick=e=>{e.stopPropagation();toggle();wake()};$('fs').onclick=e=>{e.stopPropagation();full()};
+st.onclick=e=>{if(!cover.hidden)return start();if(e.target.closest('#ui'))return;if(st.classList.contains('show')||matchMedia('(hover:hover)').matches)toggle();wake()};
+st.onmousemove=wake;v.onplay=()=>{st.classList.add('playing');$('ppi').setAttribute('d','M6 4h4v16H6zM14 4h4v16h-4z');$('pp').setAttribute('aria-label','Pause');wake()};
+v.onpause=()=>{$('ppi').setAttribute('d','M6 3l15 9-15 9z');$('pp').setAttribute('aria-label','Play');st.classList.add('show')};
+v.onended=()=>{st.classList.remove('playing','show');v.currentTime=0;v.load();cover.hidden=false;requestAnimationFrame(()=>cover.style.opacity=1)};
+v.ontimeupdate=()=>{const d=v.duration||1;bar.firstElementChild.style.setProperty('--p',v.currentTime/d*100+'%');bar.setAttribute('aria-valuenow',Math.round(v.currentTime/d*100));$('t').textContent=fmt(v.currentTime)};
+const seek=e=>{const r=bar.getBoundingClientRect();v.currentTime=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*(v.duration||0)};
+bar.onpointerdown=e=>{bar.setPointerCapture(e.pointerId);seek(e);bar.onpointermove=q=>{seek(q);wake()}};bar.onpointerup=()=>bar.onpointermove=null;bar.onclick=e=>e.stopPropagation();
+onkeydown=e=>{if(e.key===' '||e.key==='k'){e.preventDefault();cover.hidden?toggle():start();wake()}else if(e.key==='ArrowRight'){v.currentTime+=5;wake()}else if(e.key==='ArrowLeft'){v.currentTime-=5;wake()}else if(e.key==='f')full()};
+</script>
+</body>
+</html>
