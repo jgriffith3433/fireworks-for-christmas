@@ -72,6 +72,17 @@ def simple(name,c,r=.6,metal=0,emit=None,es=1,sheen=0,sss=0,bump=None):
         n=g.n('TexNoise',i_Scale=bump[0],i_Detail=8.,i_Roughness=.6);k=g.n('Bump',i_Strength=bump[1],i_Distance=bump[2]);g.set(k.inputs['Height'],n.outputs[0]);g.set(b.inputs['Normal'],k.outputs[0])
     return g.surf(b.outputs[0])
 SHORE=440
+class Live:
+    """a picture that changes from frame to frame. The renderer remembers pictures, so every new one gets a new name"""
+    def __init__(s,name):s.name=name;s.nodes=None;s.k=0;s.im=bpy.data.images.new(name,8,8,float_buffer=True,is_data=True)
+    def set(s,a):
+        """a: height x width x 3 or 4, light values, top row first"""
+        if s.nodes is None:s.nodes=[n for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.type=='TEX_IMAGE' and n.image==s.im]
+        h,w=a.shape[:2]
+        if a.shape[2]==3:a=np.dstack([a,np.ones((h,w),np.float32)])
+        s.k+=1;im=bpy.data.images.new('%s_%d'%(s.name,s.k),w,h,float_buffer=True,is_data=True);im.pixels.foreach_set(a[::-1].astype(np.float32).ravel());old=s.im;s.im=im
+        for n in s.nodes:n.image=im
+        bpy.data.images.remove(old)
 def city(seed=4):
     """Lower Manhattan as it stands, from its real outlines, seen from across the East River"""
     r=random.Random(seed);D=json.load(open(HERE+'/manhattan.json'));lat0,lon0=40.708,-74.0;kx=111320*math.cos(math.radians(lat0));ky=110540;d=np.array((.6,.8));n=np.array((-.8,.6));c=np.array((-560.,-330.));V,F,UV,AT=[],[],[],{k:[] for k in('seed','cw','ch','occ','glass')};lights=[]

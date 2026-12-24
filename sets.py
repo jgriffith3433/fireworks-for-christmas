@@ -147,13 +147,13 @@ def tv(t,off=0,k=0):
 def televisions(at=(-.5,1.25,.62),nx=5,nz=3,dx=1.52,dz=.93,w=1.36,h=.78):
     """a wall of them. Returns the function that changes the channel"""
     bk=P.M('tvcase',(.012,.012,.013),.3);I=[];r=random.Random(2)
-    for k in range(4):im=bpy.data.images.new('tv%d'%k,160,90,float_buffer=True,is_data=True);I.append(im);P.shown('tv_m%d'%k,im,2.4,.2)
+    for k in range(4):im=E.Live('tv%d'%k);I.append(im);P.shown('tv_m%d'%k,im.im,2.4,.2)
     for i in range(nx):
         for j in range(nz):
             x=at[0]+(i-(nx-1)/2)*dx;z=at[2]+j*dz+h/2;P.box((x,at[1]+.05,z),(w,.08,h),bk,bev=.01);P.panel((x,at[1]-.002,z),w-.05,h-.05,bpy.data.materials['tv_m%d'%((i*3+j*5)%4)])
     P.box((at[0],at[1]+.35,at[2]-.12),(nx*dx,.9,.12),P.M('shelf',(.5,.5,.5),.6));L=area((at[0],at[1]-.12,at[2]+1.2),(at[0],at[1]-6,at[2]+.5),170,(1,.8,.6),5.5,2.4,'tvlight')
     def ch(w_,t):
         a=np.zeros(3)
-        for k,im in enumerate(I):f=tv(t,k*19,k);A_=np.ones((90,160,4),np.float32);A_[...,:3]=f[::-1];im.pixels.foreach_set(A_.ravel());im.update();a+=f.mean((0,1))
+        for k,im in enumerate(I):f=tv(t,k*19,k);im.set(f);a+=f.mean((0,1))
         a/=a.max();L.data.color=[float(x) for x in a*.7+.3];L.data.energy=150+45*math.sin(t*17)*math.sin(t*5.3)
     return ch

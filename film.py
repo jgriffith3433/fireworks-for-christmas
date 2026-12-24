@@ -22,7 +22,7 @@ class Sky:
     def __init__(s,shells,centre=(0,225,120),half=150.,power=4.2e6,card=True,lights=3,frm=None,gain=3.0,cardgain=14.):
         s.sh=shells;s.c=centre;s.h=half;s.p=power;s.frm=frm;s.gain=gain;s.L=[S.burst_light(centre,(1,1,1),20,0) for _ in range(lights)];s.card=None
         if card:
-            s.im=bpy.data.images.new('ref',384,384,float_buffer=True);s.card=S.card(centre,half,s.im);s.card.active_material.node_tree.nodes['Emission'].inputs[1].default_value=cardgain
+            s.im=E.Live('ref');s.card=S.card(centre,half,s.im.im);s.card.active_material.node_tree.nodes['Emission'].inputs[1].default_value=cardgain
     def now(s,w):
         o=[]
         for q in s.sh:
@@ -42,7 +42,7 @@ class Sky:
             if i<len(n):p,c,r=n[i];l.location=[float(x) for x in p];m=float(c.max());l.data.energy=s.p*m;l.data.color=[float(x)/m for x in c];l.data.shadow_soft_size=float(r)
             else:l.data.energy=0
         if s.card:
-            K=384;h=s.h;cx,cy,cz=s.c;Pc=np.array([[1/h,0,0,-cx/h],[0,0,1/h,-cz/h],[0,0,0,0],[0,0,0,1.]]);g=s.segs(w,1/48,seed);im=F.paint(g,Pc,K,K,None,1.,K/(2*h),0) if g else np.zeros((K,K,3),np.float32);im=T.cv2.GaussianBlur(im,(0,0),.9);s.im.pixels.foreach_set(np.dstack([im[::-1],np.ones((K,K),np.float32)]).astype(np.float32).ravel());s.im.update()
+            K=384;h=s.h;cx,cy,cz=s.c;Pc=np.array([[1/h,0,0,-cx/h],[0,0,1/h,-cz/h],[0,0,0,0],[0,0,0,1.]]);g=s.segs(w,1/48,seed);im=F.paint(g,Pc,K,K,None,1.,K/(2*h),0) if g else np.zeros((K,K,3),np.float32);im=T.cv2.GaussianBlur(im,(0,0),.9);s.im.set(im)
 class Shot:
     def __init__(s,**k):
         s.cam=None;s.clock=lambda t:t;s.sky=None;s.every=[];s.snow=dict(n=5200,box=34.);s.light=(.05,.06,.09);s.lamps=[(x,2.6,3.7) for x in(-15,-5.4,5.8,15.5)];s.expo=1.25;s.warm=.02;s.sat=1.12;s.power=1.24;s.vig=.30;s.grain=.014;s.glare=.11;s.haze=(.018,.013,.012);s.hazeon=True;s.after=None;s.mid=None;s.smoke=None;s.spp=None;s.blur=.5;s.flat=None;s.air=.0009;s.__dict__.update(k)

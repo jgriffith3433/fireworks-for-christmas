@@ -1320,9 +1320,9 @@ def bigphone(s,parent=None):
     for p,z in rings:Vs+=[(x,y,z) for x,y in p]
     for i in range(3):
         for j in range(m):Fc.append((i*m+j,i*m+(j+1)%m,(i+1)*m+(j+1)%m,(i+1)*m+j))
-    Fc+=[tuple(range(m))[::-1],tuple(range(3*m,4*m))];P.mesh('pbody',Vs,Fc,bd,o);sw,sh_=.0705,.1520;p=rr(sw,sh_,.0095);im=bpy.data.images.new('feed',540,1170,float_buffer=True,is_data=True);mt=P.shown('feed_m',im,1.5,.06);sc=E.mesh_obj('screen',[(x,y,t/2+.00025) for x,y in p],[tuple(range(len(p)))],mt,uv=[(x/sw+.5,y/sh_+.5) for x,y in p]);sc.parent=o;return o,im
+    Fc+=[tuple(range(m))[::-1],tuple(range(3*m,4*m))];P.mesh('pbody',Vs,Fc,bd,o);sw,sh_=.0705,.1520;p=rr(sw,sh_,.0095);im=E.Live('feed');mt=P.shown('feed_m',im.im,1.5,.06);sc=E.mesh_obj('screen',[(x,y,t/2+.00025) for x,y in p],[tuple(range(len(p)))],mt,uv=[(x/sw+.5,y/sh_+.5) for x,y in p]);sc.parent=o;return o,im
 def show_on(im,a):
-    b=np.dstack([(a.astype(np.float32)/255.)**2.2,np.ones(a.shape[:2],np.float32)]);im.pixels.foreach_set(b[::-1].ravel());im.update()
+    im.set((a.astype(np.float32)/255.)**2.2)
 FEED={}
 def feed_at(p):
     """the feed, scrolled to p pictures"""
