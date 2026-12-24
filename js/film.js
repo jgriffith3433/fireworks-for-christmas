@@ -9,7 +9,7 @@ const speedAt=T=>track(WARP.map(([t,r])=>[t,r,'l']),T);
 
 /* a lane is one thing that changes over the song: lane('city',[0,1],[60,.2],...) */
 function lane(name,...keys){LANES[name]=keys}
-const laneAt=(n,T)=>LANES[n]?track(LANES[n],T):LANE0[n];
+const laneAt=(n,T)=>{const o=VIEW.S?.set;if(o&&n in o)return val(o[n],VIEW.s,VIEW.k,T);return LANES[n]?track(LANES[n],T):LANE0[n]};
 /* a shot. Times inside it count from its own start. eye, at, fov, roll, focus, blur can be a value, a list of keys, or a function of (seconds, share, world time) */
 function shot(T,name,o){SHOTS.push({T,name,...o});return SHOTS[SHOTS.length-1]}
 const val=(v,s,k,w,d)=>v===undefined?d:typeof v=='function'?v(s,k,w):Array.isArray(v)&&Array.isArray(v[0])?track(v,s):v;

@@ -30,7 +30,7 @@ const FIT={hat:(B,name,o)=>{const s=B.w.skull,k=B.size;return place(B.anchor('he
   hand:(B,s,o)=>{const S=B.w.side[s],j=B.w.j[BI['hand_'+s]],m=B.w.j[BI['middle_01_'+s]],p=V.add(V.lerp(j,m,o.along??.85),V.mul(S.palm,(o.off??.03)*B.w.k)),f=V.norm(V.sub(m,j)),y=S.curl,R=R3.mul(B.rot('hand_'+s),R3.frame(f,S.palm));return place(B.anchor('hand_'+s,p),o.r?R3.mul(R,R3.eul(...o.r)):R,(o.s||1)*B.w.k*B.size)}};
 const w3=a=>[a[0],a[1],a[2]];
 const WORN={beanie:['hat'],santahat:['hat'],elfhat:['hat'],cowboy:['hat'],earmuffs:['hat'],headband:['hat'],crown:['hat'],antlers:['hat'],cap:['hat'],paperhat:['hat'],glasses:['eyes'],shades:['eyes'],rednose:['nose'],santabeard:['face'],scarf:['neck'],bauble:['hat']};
-function wear(B,name,o,turn,isParty){if(turn!==undefined){const line=lerp(-.1,2.1,turn),y=name=='scarf'?B.w.j[BI.neck_01][1]:B.w.skull[1];if((y<line)!=!!isParty)return}const f=WORN[name]?.[0]||'hat';thing(name,FIT[f](B,name,o),o.c||'#b3202c',o.c2||'#f3efe6',o.glow||0)}
+function wear(B,name,o,turn,isParty){if(turn!==undefined){const line=lerp(-.1,2.1,turn),y=name=='scarf'?B.w.j[BI.neck_01][1]:B.w.skull[1];if((y<line)!=!!isParty)return}const f=WORN[name]?.[0]||'hat',m=FIT[f](B,name,o);(B.worn??=[]).push([name,m,o]);thing(name,m,o.c||'#b3202c',o.c2||'#f3efe6',o.glow||0)}
 
 function makeKit(){
   const white='#eef0f2',C=MAT.cloth,F=MAT.fur;

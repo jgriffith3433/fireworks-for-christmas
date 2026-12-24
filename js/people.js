@@ -54,7 +54,8 @@ function person(who,look,pose,{at=[0,0,0],yaw=0,size=1,face={},turn,far=0}={}){i
   if(turn!==undefined&&look.party?.on)for(const[n,f]of Object.entries(look.party.on))wear(out,n,typeof f=='object'?f:{},turn,1);
   return out}
 /* the same person again and again, somewhere else: cheap, for a crowd */
-function again(p,at,yaw=0,size=1,far=1){(CROWD[p.who+(far?'lo':'hi')]??=[]).push(at[0],at[1],at[2],yaw,p.row,size,0,0)}
+function again(p,at,yaw=0,size=1,far=1){(CROWD[p.who+(far?'lo':'hi')]??=[]).push(at[0],at[1],at[2],yaw,p.row,size,0,0);shadow(at,.27*p.w.k*size,p.w.h*size,at[1]+.012);if(!p.worn)return;const a=yaw-p.yaw,c=Math.cos(a),s=Math.sin(a),k=size/p.size,R=[c*k,0,s*k,0,k,0,-s*k,0,c*k];
+  for(const[n,m,o]of p.worn){const x=R3.mul(R,[m[0],m[1],m[2],m[4],m[5],m[6],m[8],m[9],m[10]]),q=V.add(at,R3.v(R,V.sub([m[3],m[7],m[11]],p.at)));thing(n,[x[0],x[1],x[2],q[0],x[3],x[4],x[5],q[1],x[6],x[7],x[8],q[2]],o.c||'#b3202c',o.c2||'#f3efe6',o.glow||0)}}
 
 async function loadCast(){const[a,b]=await Promise.all([fetch('data/cast.json'+VER).then(r=>r.json()),fetch('data/cast.bin'+VER).then(r=>r.arrayBuffer())]);CAST=a;CAST.bones.forEach((x,i)=>BI[x[0]]=i);
   for(const n in CAST.who){const w=measure(CAST.who[n]);for(const d of['hi','lo']){const m=w[d],vao=gl.createVertexArray();gl.bindVertexArray(vao);const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(b,m.v,m.nv*48),gl.STATIC_DRAW);

@@ -35,6 +35,10 @@ const MOVES={
   shiver(b,s=0){const q=Math.sin(b*41)*.012;return{hip:[q,-.03,0],hr:[0,0,0],ch:[.22,q*3,0],hd:[.14,q*4,q*2],L:{on:'sh',v:[-.62+q,-.26,.30],pole:[.6,-1,-.1],fist:.5},R:{on:'sh',v:[-.60-q,-.36,.36],pole:[.6,-1,-.1],fist:.5},l:{v:[-.03,0,0],yaw:-.15},r:{v:[-.03,0,0],yaw:-.15}}},
   /* walking as loudly as a small person can. One step on every beat */
   stomp(b){const k=sw(b),u=Math.max(0,k),d=Math.max(0,-k);const A=g=>({on:'sh',v:[.20,-.86,.30*g],pole:[.7,0,-1],fist:1});return{hip:[0,-.03+.03*Math.abs(k),0],hr:[0,.10*k,0],ch:[.06,-.2*k,0],hd:[.10,0,0],L:A(-k),R:A(k),l:{v:[0,.20*u,.26*k],tip:-.2*u},r:{v:[0,.20*d,-.26*k],tip:-.2*d}}},
+  /* one step on every beat, .62 m each */
+  walk(b,s=0,o={}){const a=b*Math.PI,k=Math.cos(a),q=Math.sin(a),A=g=>({on:'sh',v:[.14,-.90,.10+.30*g],pole:[.5,-.1,-1],fist:.35});return{hip:[0,-.02-.018*Math.cos(a*2),0],hr:[0,.10*k,0],ch:[.05,-.14*k,0],hd:[.03,.10*k,0],L:o.L||A(-k),R:o.R||A(k),l:{v:[-.02,.13*Math.max(0,-q),.30*k],tip:.35*Math.max(0,-k)*(q<0?1:.3)},r:{v:[-.02,.13*Math.max(0,q),-.30*k],tip:.35*Math.max(0,k)*(q>0?1:.3)}}},
+  /* arms crossed: absolutely not */
+  crossed(b,s=0){const p=MOVES.stand(b,s);p.hr=[0,0,.04];p.hip=[.03,-.01,0];p.ch=[.02,0,-.03];p.L={on:'sh',v:[-.52,-.38,.36],pole:[.9,-.9,.1],fist:.5};p.R={on:'sh',v:[-.50,-.46,.42],pole:[.9,-.9,.1],fist:.5};return p},
   /* down in a chair */
   sit(b,s=0,o={}){const h=o.seat??.47,y=.07*0;return{hip:[0,h-.90,-.06],hr:[-.10,0,0],ch:[o.lean??.02,0,.02*Math.sin(b*.3+s*8)],hd:[o.nod??-.06+.05*bob(b)*(o.dance||0),o.turn||0,0],L:o.L||{on:'hip',v:[.17,.10,.34],pole:[1,-.1,-.4],fist:.3},R:o.R||{on:'hip',v:[.17,.10,.34],pole:[1,-.1,-.4],fist:.3},l:{at:[.13,.075,.42],yaw:.15,tip:-(o.dance||0)*.3*bob(b)},r:{at:[.13,.075,.46],yaw:.2,tip:-(o.dance||0)*.3*bob(b+.5)}}},
 };

@@ -1,6 +1,24 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Fireworks for Christmas</title>
-<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#film{width:100vw;height:100vh;display:block}</style></head>
+<html lang="en"><head><meta charset="utf-8"><title>Fireworks for Christmas</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="description" content="A small, silly, heartfelt film that plays live in your browser. You are the firework.">
+<meta name="claude:search" content="Fireworks for Christmas: a music film drawn live in the browser. You are the firework, and one tired Christmas song turns a whole world of grey coats into dancers. Press play; there is a scrub bar and full screen. Real-time 3D, a snowy city at night, fireworks, a lost Santa hat and a folding chair.">
+<meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font:16px/1.4 "Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#film{position:fixed;inset:0;width:100%;height:100%;display:block}
+#top{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:env(safe-area-inset-top) 24px env(safe-area-inset-bottom);background:radial-gradient(ellipse at 50% 42%,rgba(0,0,0,.10),rgba(0,0,0,.62));transition:opacity .6s}
+#top.off{opacity:0;pointer-events:none}h1{font-size:clamp(34px,8.6vw,84px);line-height:1;margin:0 0 14px;font-weight:800;letter-spacing:-.02em;text-shadow:0 2px 30px rgba(0,0,0,.6)}p{margin:0 0 26px;max-width:30em;opacity:.86;text-shadow:0 1px 12px #000}
+button,label.b{font:inherit;color:#fff;background:none;border:0;cursor:pointer}.go{font-weight:800;font-size:21px;background:#d8202c;border-radius:99px;padding:15px 38px;min-width:170px;box-shadow:0 6px 40px rgba(216,32,44,.55)}.go[disabled]{background:#3a3f49;box-shadow:none;cursor:default}
+.b{margin-top:16px;padding:10px 14px;opacity:.86;text-decoration:underline;text-underline-offset:4px;display:inline-block}#note{font-size:14px;opacity:.7;margin-top:14px;min-height:1.4em}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:34px max(14px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:flex;align-items:center;gap:10px;background:linear-gradient(transparent,rgba(0,0,0,.75));transition:opacity .35s}#bar.off{opacity:0;pointer-events:none}
+#bar button{width:46px;height:46px;flex:none;display:grid;place-items:center}#bar svg{width:24px;height:24px;fill:#fff}#seek{flex:1;height:44px;position:relative;touch-action:none;cursor:pointer}#seek i{position:absolute;left:0;right:0;top:20px;height:4px;border-radius:4px;background:rgba(255,255,255,.28)}#seek b{position:absolute;left:0;top:20px;height:4px;border-radius:4px;background:#ffb52e;width:0}#seek b::after{content:"";position:absolute;right:-8px;top:-6px;width:16px;height:16px;border-radius:50%;background:#fff}
+#time{font-variant-numeric:tabular-nums;font-size:14px;min-width:42px;text-align:center}#shot{position:fixed;left:max(16px,env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));font-size:15px;text-shadow:0 1px 8px #000,0 0 2px #000;opacity:0;transition:opacity .3s}#shot.on{opacity:.95}
+body.no #top p::before{content:"This film needs a browser with WebGL 2. ";color:#ffb52e}
+</style></head>
 <body><canvas id="film"></canvas>
-<script>window.STILLS=location.search.includes('stills');for(const f of['util','gl','post','film','fire','city','kit','people','dance','looks','render','show','main'])document.write('<script src="js/'+f+'.js"><\/script>')</script>
+<div id="shot"></div>
+<div id="bar" class="off"><button id="pp" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path id="ico" d="M7 4l14 8-14 8z"/></svg></button><div id="seek" role="slider" aria-label="Position"><i></i><b></b></div><span id="time">0:00</span><button id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg></button></div>
+<div id="top"><h1>Fireworks for Christmas</h1><p id="say">One tired song. One whole world. You are the firework.</p><button class="go" id="go" disabled>Loading</button><label class="b" id="pickL" hidden>Pick your song file<input type="file" id="pick" accept="audio/*,.mp3" hidden></label><div id="note"></div></div>
+<script>window.STILLS=location.search.includes('stills');const VER='?v=1';for(const f of['util','gl','post','film','fire','city','kit','people','dance','looks','signs','sets','render','staging','feed','show1','show2','sound','main'])document.write('<script src="js/'+f+'.js'+VER+'"><\/script>')</script>
 </body></html>
