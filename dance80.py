@@ -11,7 +11,8 @@ X,F,Z=V((1,0,0)),V((0,-1,0)),V((0,0,1))  # to the person's left, forward, up
 rad=math.radians
 def ease(x):x=min(1,max(0,x));return x*x*(3-2*x)
 def down(b):return (.5+.5*math.cos(b*math.tau))**.85          # 1 on the beat
-def hit(b,keys,hold=.38,over=.10):
+def hit(b,keys,hold=.06,over=.0):
+    hold=min(hold,.12);over=0.
     """goes from one position to the next, arrives exactly on the beat, and swings through a little"""
     k=math.floor(b);u=b-k;n=len(keys);a,c,p=keys[k%n],keys[(k+1)%n],keys[(k-1)%n];e=ease((u-hold)/(1-hold));o=over*math.exp(-4.5*u)*math.sin(u*10.)*(1-e)
     f=lambda a,c,p:a+(c-a)*e+(a-p)*o
@@ -160,14 +161,39 @@ def mirror(P):
 def loud(P,g):
     """how much somebody gives it"""
     o=dict(P);h=P['hips'];o['hips']=tuple(x*g for x in h);o['chest']=tuple(x*g for x in P['chest']);o['head']=tuple(x*g for x in P['head']);return o
+_X=np.linspace(-.30,.24,13)
+def soft(fn,t,s,lags):
+    """what fn says around a moment, gently averaged, every part of the body a little later than the one that leads it"""
+    P0=fn(t)
+    if P0 is None:return None
+    S=[fn(t+x) for x in _X];S=[p if p is not None else P0 for p in S];o={}
+    for k,v in P0.items():
+        w=np.exp(-.5*((_X+lags.get(k,0.))/(s if k[0]!='f' else s*.7))**2)
+        if isinstance(v,dict):
+            ok=np.array([k in p and p[k] is not None and p[k]['at'][0]==v['at'][0] for p in S]);w=w*ok;w/=w.sum()+1e-9;d=dict(v);A_=[p[k]['at'][1:] if g else v['at'][1:] for p,g in zip(S,ok)];d['at']=(v['at'][0],)+tuple(np.tensordot(w,np.array(A_,float),1))
+            for q in('el','fist','wrist','roll'):
+                if q in v and v[q] is not None:d[q]=(lambda r:tuple(r) if np.ndim(r) else float(r))(np.tensordot(w,np.array([(p[k].get(q,v[q]) if g else v[q]) for p,g in zip(S,ok)],float),1))
+            o[k]=d
+        elif isinstance(v,tuple):ok=np.array([k in p for p in S]);w=w*ok;w/=w.sum()+1e-9;o[k]=tuple(np.tensordot(w,np.array([p.get(k,v) for p in S],float),1))
+        else:o[k]=v
+    return o
+LAG=dict(hips=0.,chest=.03,head=.07,L=.05,R=.045)
 class Act:
     """somebody doing something: fn(t) says where hips, hands and feet are. None leaves the recorded movement alone"""
     def __init__(s,a,fn,k=lambda t:1.):s.a=a;a.rig=getattr(a,'rig',None) or Rig(a);s.fn=fn;s.k=k;a.dance=s
     def __call__(s,q,l,r,t):
-        k=s.k(t);P=s.fn(t) if k>0 else None
+        k=s.k(t);sg=getattr(s.a,'soft',.095);P=(soft(s.fn,t,sg,LAG) if sg else s.fn(t)) if k>0 else None
         if P is None:return q,l,r
         o=solve(s.a,q,l,r,P);return o if k>=1 else (A.slerp(q,np.array(o[0]),k),np.array(l)*(1-k)+np.array(o[1])*k,A.slerp(np.array(r),np.array(o[2]),k))
-class Dancer:
+REC={'fists':('m_cheer_02',10.),'fistR':('m_dancing_cool',2.2),'hips':('f_dancing_neutral',5.4),'fever':('m_x15_04',3.9),'egypt':('m_x15_04',3.9),'running':('m_x93_03',.35),'rolling':('m_x15_04',22.1),'cabbage':('m_x15_04',22.1),'sprinkler':('m_dancing_silly',9.6),'step':('f_dancing_silly',12.6),'wave':('f_dancing_cool',15.4),'jump':('f_cheer_02',.5),'twist':('m_x15_04',14.3),'chicken':('m_x18_15',.0),'russian':('m_x90_31',2.4),'cool':('m_dancing_cool',1.),'silly':('m_dancing_silly',1.6),'big':('m_dancing_aggressive',1.4),'sexy':('m_dancing_sexy',1.),'faff':('f_dancing_affective',1.6),'fcool':('f_dancing_cool',2.),'fbig':('f_dancing_aggressive',1.5),'fsilly':('f_dancing_silly',1.5),'cheer':('m_cheer_02',.3),'fcheer':('f_cheer_02',5.),'laugh':('m_gestic_laugh_extreme',3.2)}
+def Dancer(a,routine,late=0.,gain=1.,flip=False,mix=1.,seed=1,swing=0.):
+    """the names of the steps, danced by people who were recorded dancing them"""
+    import perform;o=[]
+    for b,n in routine:
+        if n is None:o.append((b,None))
+        else:c,st=REC[n];o.append((b,c+('~' if flip else ''),st))
+    return perform.Perform(a,o,late=late,gain=gain)
+class Dancer_:
     """routine: [(beat it starts on, step), ...]. late: in beats. gain: how much they give it. flip: the other way round"""
     def __init__(s,a,routine,late=0.,gain=1.,flip=False,mix=1.,seed=1,swing=0.):
         s.a=a;a.rig=getattr(a,'rig',None) or Rig(a);s.r=sorted(routine);s.late=late;s.gain=gain;s.flip=flip;s.mix=mix;R=random.Random(seed);s.ph=[R.random()*6.28 for _ in range(8)];s.swing=swing;a.dance=s

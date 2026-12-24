@@ -31,6 +31,8 @@ class Clip:
     def _at(s,t):
         f=min(max(t*FPS,0),s.n-1.001);i=int(f);k=f-i;return slerp(s.q[i],s.q[i+1],k),s.loc[i]*(1-k)+s.loc[i+1]*k,slerp(s.rq[i],s.rq[i+1],k)
 def clip(n):
+    if n[-1]=='~' and n not in _c:
+        import perform;perform.mirrored(n[:-1])
     if n not in _c:_c[n]=Clip(n)
     return _c[n]
 _lib={}
@@ -125,4 +127,6 @@ def pose_all(t):
 def on_frame(sc,dg=None):pose_all((sc.frame_current+sc.frame_subframe)/sc.render.fps)
 def start():
     bpy.app.handlers.frame_change_pre.clear();bpy.app.handlers.frame_change_pre.append(on_frame)
-def reset():ALL.clear();_lib.clear()
+def reset():
+    ALL.clear();_lib.clear()
+    import perform;perform.GROUND.clear()

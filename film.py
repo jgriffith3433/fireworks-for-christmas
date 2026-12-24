@@ -3,14 +3,14 @@
 import sys,os,math,time;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import bpy,numpy as np
 from mathutils import Vector as V,Quaternion as Q,Matrix
-import actor as A,env as E,stage as S,fire as F,post as T,wear as X,dance80 as D
+import actor as A,env as E,stage as S,fire as F,post as T,wear as X,dance80 as D,perform as H
 FPS=24.;bar=D.bar;beat=D.beat;BEAT=D.BEAT
 def ease(x,p=2):x=min(1,max(0,x));return x*x*(3-2*x)
 def mix(a,b,k):return a+(b-a)*k
 def noise(t,s=0):return (math.sin(t*1.31+s*1.7)+math.sin(t*2.17+s*3.1)*.6+math.sin(t*3.73+s*5.3)*.35)/1.95
 def kick(b,k=5.):
-    """goes one further on every beat, fast at first"""
-    f=math.floor(b);u=b-f;return f+(1-math.exp(-k*u))/(1-math.exp(-k))
+    """used to jump on every beat. The camera floats now"""
+    return b
 def spline(keys,t):
     """keys: [(time, value or tuple), ...], smooth all the way through"""
     K=[k[0] for k in keys];P=[np.atleast_1d(np.array(k[1],float)) for k in keys];n=len(K)
@@ -46,7 +46,7 @@ class Sky:
             K=384;h=s.h;cx,cy,cz=s.c;Pc=np.array([[1/h,0,0,-cx/h],[0,0,1/h,-cz/h],[0,0,0,0],[0,0,0,1.]]);g=s.segs(w,1/48,seed);im=F.paint(g,Pc,K,K,None,1.,K/(2*h),0) if g else np.zeros((K,K,3),np.float32);im=T.cv2.GaussianBlur(im,(0,0),.9);s.im.set(im)
 class Shot:
     def __init__(s,**k):
-        s.cam=None;s.clock=lambda t:t;s.sky=None;s.every=[];s.snow=dict(n=5200,box=34.);s.light=(.05,.06,.09);s.lamps=[(x,2.6,3.7) for x in(-15,-5.4,5.8,15.5)];s.expo=1.25;s.warm=.02;s.sat=1.12;s.power=1.24;s.vig=.30;s.grain=.014;s.glare=.11;s.haze=(.018,.013,.012);s.hazeon=True;s.after=None;s.mid=None;s.smoke=None;s.spp=None;s.blur=.36;s.flat=None;s.air=.0009;s.__dict__.update(k)
+        s.cam=None;s.clock=lambda t:t;s.sky=None;s.every=[];s.snow=dict(n=5200,box=34.);s.light=(.05,.06,.09);s.lamps=[(x,2.6,3.7) for x in(-15,-5.4,5.8,15.5)];s.expo=1.25;s.warm=.02;s.sat=1.12;s.power=1.24;s.vig=.30;s.grain=.014;s.glare=.11;s.haze=(.018,.013,.012);s.hazeon=True;s.after=None;s.mid=None;s.smoke=None;s.spp=None;s.blur=.5;s.flat=None;s.air=.0009;s.__dict__.update(k)
 def curves(act,path,vals,fr,grp,keep=None):
     for i in range(vals.shape[1]):
         c=act.fcurves.new(path,index=i,action_group=grp) if vals.shape[1]>1 else act.fcurves.new(path,action_group=grp);c.keyframe_points.add(len(fr));co=np.empty(len(fr)*2,np.float32);co[0::2]=fr;co[1::2]=vals[:,i];c.keyframe_points.foreach_set('co',co);c.keyframe_points.foreach_set('interpolation',[1]*len(fr));c.update()
@@ -55,14 +55,19 @@ def assign(o,act):
     if getattr(act,'slots',None) and ad.action_slot is None:ad.action_slot=act.slots[0]
 def bake(shot,f0,f1):
     """every pose written down as keyframes, so that the renderer can blur what moves"""
-    fr=np.arange(f0-1,f1+2)
+    F0,F1=getattr(shot,'span',None) or (f0,f1);F0,F1=min(F0,f0),max(F1,f1);PD=9;fx=np.arange(F0-1-PD,F1+2+PD);fr=np.arange(f0-1,f1+2);cut=slice(f0-1-fx[0],f1+2-fx[0]);full=fr;tr=[shot.clock(f/FPS) for f in fx];rate=FPS/max(.05,(tr[len(tr)//2+1]-tr[len(tr)//2-1])*FPS/2)
     for a in A.ALL:
-        if a.me.hide_render:continue
+        if a.me.hide_render and not getattr(a,'always',False):continue
+        fr=fx
         n=len(a.names);QS=np.empty((len(fr),n,4),np.float32);L=np.empty((len(fr),3),np.float32);R=np.empty((len(fr),4),np.float32);RL=np.empty((len(fr),3),np.float32);RY=np.empty((len(fr),1),np.float32);SC=[]
         for k,f in enumerate(fr):q,l,r,at,y=a.compute(shot.clock(f/FPS));QS[k]=q;L[k]=l;R[k]=r;RL[k]=at;RY[k]=y
         for k in range(1,len(fr)):
             s=(QS[k]*QS[k-1]).sum(-1)<0;QS[k][s]*=-1
             if (R[k]*R[k-1]).sum()<0:R[k]*=-1
+        if isinstance(a,A.Actor) and not getattr(a,'free',False):
+            QS,L,_=H.plant(a,QS,L,R,RL,RY,rate,lock=not getattr(a,'slide',False))
+            for k in range(1,len(fr)):s=(QS[k]*QS[k-1]).sum(-1)<0;QS[k][s]*=-1
+        QS,L,R,RL,RY=QS[cut],L[cut],R[cut],RL[cut],np.unwrap(RY[:,0])[cut][:,None];fr=full
         act=bpy.data.actions.new(a.name);still=np.ptp(QS,axis=0).max(-1)<1e-4
         for j in range(n):
             b=a.arm.pose.bones[j];b.rotation_mode='QUATERNION'
@@ -76,7 +81,7 @@ def bake(shot,f0,f1):
                 for n_,ids in A.FACE.items():
                     if kb.name[:5] in ids and n_ in K[0]:curves(ka,'key_blocks["%s"].value'%kb.name,np.array([[k.get(n_,0.)] for k in K],np.float32),fr,'f')
             assign(a.me.data.shape_keys,ka)
-        ar=bpy.data.actions.new(a.name+'_at');curves(ar,'location',RL,fr,'o');a.root.rotation_euler=(0,0,float(RY[0]));y=np.zeros((len(fr),3),np.float32);y[:,2]=np.unwrap(RY[:,0]);curves(ar,'rotation_euler',y,fr,'o');assign(a.root,ar)
+        ar=bpy.data.actions.new(a.name+'_at');curves(ar,'location',RL,fr,'o');a.root.rotation_euler=(0,0,float(RY[0]));y=np.zeros((len(fr),3),np.float32);y[:,2]=RY[:,0];curves(ar,'rotation_euler',y,fr,'o');assign(a.root,ar)
 def bake_camera(shot,cam,f0,f1):
     fr=np.arange(f0-1,f1+2);L,R,ln,fo=[],[],[],[]
     for f in fr:
@@ -87,18 +92,41 @@ def bake_camera(shot,cam,f0,f1):
     cam.rotation_mode='QUATERNION';a=bpy.data.actions.new('cam');curves(a,'location',np.array(L,np.float32),fr,'o');curves(a,'rotation_quaternion',R,fr,'o');assign(cam,a);d=bpy.data.actions.new('lens');curves(d,'lens',np.array(ln,np.float32)[:,None],fr,'o') if 0 else None;cam.data.dof.use_dof=True;cam.data.dof.aperture_fstop=st;shot.L=dict(zip(fr.tolist(),zip(ln,fo,L)))
 def moving(o,f0,f1,fn,clock=lambda t:t):
     """an object that is not a person: fn(t) gives place, turn (euler), size"""
-    fr=np.arange(f0-1,f1+2);P=[fn(clock(f/FPS)) for f in fr];a=bpy.data.actions.new(o.name);curves(a,'location',np.array([p[0] for p in P],np.float32),fr,'o')
+    PD=8;fx=np.arange(f0-1-PD,f1+2+PD);P=[fn(clock(f/FPS)) for f in fx];fr=np.arange(f0-1,f1+2);P=[tuple(np.ravel(x) for x in p) for p in P];sg=o.get('soft',1.7);cuts=[0]+[k for k in range(1,len(fx)) if np.abs(P[k][0]-P[k-1][0]).max()>.55]+[len(fx)];C=[]
+    for c in range(len(P[0])):Y=np.array([p[c] for p in P],float);C.append(np.concatenate([H.gauss(Y[x:y],sg) for x,y in zip(cuts,cuts[1:])]) if sg else Y)
+    P=[tuple(c[k] if len(c[k])>1 else float(c[k][0]) for c in C) for k in range(PD,len(fx)-PD)];a=bpy.data.actions.new(o.name);curves(a,'location',np.array([p[0] for p in P],np.float32),fr,'o')
     if len(P[0])>1:curves(a,'rotation_euler',np.array([p[1] for p in P],np.float32),fr,'o')
     if len(P[0])>2:curves(a,'scale',np.array([(p[2],)*3 if np.isscalar(p[2]) else p[2] for p in P],np.float32),fr,'o')
     assign(o,a)
 def fresh():
     bpy.ops.wm.read_factory_settings(use_empty=True);A.reset();E._tubes.clear();X._w.clear();bpy.context.scene.render.fps=int(FPS)
-def render(name,make,f0,f1,out,W=1280,H=720,spp=24,step=1,log=True,frames=None):
-    os.makedirs(out,exist_ok=True);t0=time.time();fresh();sh=Shot();sh.f0,sh.f1=f0,f1;sh.name=name;make(sh);E.flush_tubes();RS=float(os.environ.get('BASE','1'));w3,h3=int(round(W*RS/2))*2,int(round(H*RS/2))*2;sc=S.setup(w3,h3,sh.spp or spp,int(FPS));bpy.app.handlers.frame_change_pre.clear();sc.cycles.transparent_max_bounces=getattr(sh,'bounce',8);cam=S.camera((0,0,0),(0,1,0),35,10,2.8);bake(sh,f0,f1);bake_camera(sh,cam,f0,f1)
+SPAN={}
+def steady(sh,s=.15):
+    """nobody bumps into the camera any more: its path is averaged over a moment"""
+    if sh.cam is None or getattr(sh,'steady',None)==0:return
+    f=sh.cam;s=getattr(sh,'steady',None) or s;X=np.linspace(-2.2,2.2,9)*s;w=np.exp(-.5*(X/s)**2);w/=w.sum()
+    def g(t):
+        C=[f(t+x) for x in X];o=dict(C[4])
+        for k,v in o.items():
+            if k=='rot':q=sum((np.array(tuple(c[k]))*(1 if np.dot(tuple(c[k]),tuple(v))>0 else -1)*q_ for c,q_ in zip(C,w)),np.zeros(4));o[k]=Q(q).normalized()
+            elif isinstance(v,(tuple,list,V)):o[k]=V(np.tensordot(w,np.array([tuple(c[k]) for c in C],float),1))
+            elif isinstance(v,(int,float,np.floating)):o[k]=float(np.dot(w,[float(c[k]) if not isinstance(c[k],(tuple,list,V)) else float(v) for c in C]))
+        return o
+    sh.cam=g
+def render(name,make,f0,f1,out,W=1280,H=720,spp=24,step=1,log=True,frames=None,quick=False):
+    os.makedirs(out,exist_ok=True);t0=time.time();fresh();sh=Shot();sh.f0,sh.f1=f0,f1;sh.name=name;make(sh);E.flush_tubes();sh.span=SPAN.get(name);steady(sh);RS=float(os.environ.get('BASE','1'));w3,h3=int(round(W*RS/2))*2,int(round(H*RS/2))*2;sc=S.setup(w3,h3,sh.spp or spp,int(FPS));bpy.app.handlers.frame_change_pre.clear();sc.cycles.transparent_max_bounces=getattr(sh,'bounce',8);cam=S.camera((0,0,0),(0,1,0),35,10,2.8);bake(sh,f0,f1);bake_camera(sh,cam,f0,f1)
     for m in sh.every:
         if isinstance(m,tuple):moving(m[0],f0,f1,m[1],sh.clock)
     sc.render.use_motion_blur=bool(sh.blur);sc.render.motion_blur_shutter=sh.blur or .5;tmp=out+'/tmp%d_'%os.getpid();sc.render.filepath=tmp+'a.exr';zn=sc.node_tree.nodes['Z'];zn.base_path=out;zn.file_slots[0].path='tmp%d_z'%os.getpid();tb=time.time()-t0;tr=0
     frames=frames or list(range(f0,f1,step))
+    if quick:
+        import quick as K;o=[]
+        for f in frames:
+            w=sh.clock(f/FPS);cam.data.lens=sh.L[f][0]
+            for m in sh.every:
+                if callable(m):m(w,f/FPS)
+            sc.frame_set(f);o.append(K.shot(cam,W,H))
+        return o
     for f in frames:
         if getattr(sh,'black',None) and sh.black(f):T.save(out+'/%05d.jpg'%f,sh.flat(sh,np.zeros((H,W,3),np.uint8),f/FPS,None,None),95);continue
         t=f/FPS;w=sh.clock(t);dt=max(1e-4,(sh.clock(t+.01)-sh.clock(t-.01))/.02)/FPS*(sh.blur or .5);ln,fo,lo=sh.L[f];cam.data.lens=ln;cam.data.dof.focus_distance=max(.05,fo)

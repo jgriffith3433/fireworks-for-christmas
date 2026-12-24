@@ -168,7 +168,7 @@ def bank(seed=2,x0=-60,x1=60,y0=-45,y1=3.4,prints=True):
         if prints and amp:
             for _ in range(int((bx-ax)*(by-ay)*2.4)):
                 px,py=r.uniform(ax,bx),r.uniform(ay,by);t=r.normal(1.57,.6);c,s=math.cos(t),math.sin(t);i0,i1=int((px-ax-.25)/step),int((px-ax+.25)/step)+1;j0,j1=int((py-ay-.25)/step),int((py-ay+.25)/step)+1;i0,j0=max(i0,0),max(j0,0);qx=xx[j0:j1,i0:i1]-px;qy=yy[j0:j1,i0:i1]-py;u=(qx*c+qy*s)/.155;v=(-qx*s+qy*c)/.062;d=u*u+v*v;z[j0:j1,i0:i1]-=.045*np.exp(-d**2)-.018*np.exp(-(np.sqrt(d)-1.35)**2*8)
-        V=np.stack([xx,yy,z-.02],-1).reshape(-1,3);n,m=len(X),len(Y);i=np.arange((m-1)*n).reshape(m-1,n)[:,:-1].ravel();F=np.stack([i,i+1,i+n+1,i+n],-1);return mesh_obj(name,V.tolist(),F.tolist(),sn,smooth=True)
+        import perform;perform.GROUND.append((X[0],Y[0],step,z-.02,0.));V=np.stack([xx,yy,z-.02],-1).reshape(-1,3);n,m=len(X),len(Y);i=np.arange((m-1)*n).reshape(m-1,n)[:,:-1].ravel();F=np.stack([i,i+1,i+n+1,i+n],-1);return mesh_obj(name,V.tolist(),F.tolist(),sn,smooth=True)
     patch(*fine[0],*fine[1],.045,'snow_near')
     for k,(a,b_,c,d) in enumerate(((x0,-14,y0,y1),(14,x1,y0,y1),(-14,14,y0,-13))):patch(a,b_,c,d,.5,'snow_far%d'%k,0)
     st=simple('stone',(.16,.155,.15),.8,bump=(14,.5,.02));cube((0,3.75,-.45),(x1-x0,.7,1.1),st);cube((0,3.75,.13),(x1-x0,.74,.10),sn,bev=.04);iron=simple('iron',(.012,.013,.015),.38,.6)

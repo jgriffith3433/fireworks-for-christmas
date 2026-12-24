@@ -1,7 +1,7 @@
 # shots.py : the film, shot by shot
 import math,random,bmesh
 from film import *
-import props as P,sets as Z
+import props as P,sets as Z,perform as H_
 from sets import area,point
 from dance80 import arm,HIP,W_
 D_=math.radians;r360=math.tau
@@ -10,6 +10,7 @@ CUT=[('feed',None),('knows',3),('walk',5),('dad',7),('snow',9),('santa',11),('co
 END=3444
 RANGE={}
 for (n_,b_),(m_,c_) in zip(CUT,CUT[1:]+[('x',None)]):RANGE[n_]=(0 if b_ is None else int(round(bar(b_)*24)),END if c_ is None else int(round(bar(c_)*24)))
+SPAN.update(RANGE)
 def keys(b,K,p=ease):
     """K: [(beat, value), ...] moves between values and rests on them"""
     if b<=K[0][0]:return K[0][1]
@@ -862,7 +863,7 @@ def palm(p,h=6.5,lean=.9,seed=1,lights=True):
     if lights:
         for j in range(44):u=j/44;q=P_[min(7,int(u*8))].lerp(P_[min(8,int(u*8)+1)],u*8-int(u*8));b=j*.85;E.ball(q+V((.17*math.cos(b),.17*math.sin(b),0)),.034,P.M('bulb%d'%(j%6),(.2,.2,.2),.3,emit=E.BULB[j%6],es=16),8)
 def sandy(x0,x1,y0,y1,fn,mat,step=.09,name='sand'):
-    X_=np.arange(x0,x1,step);Y_=np.arange(y0,y1,step);xx,yy=np.meshgrid(X_,Y_);z=fn(xx,yy);n,m=len(X_),len(Y_);i=np.arange((m-1)*n).reshape(m-1,n)[:,:-1].ravel();return E.mesh_obj(name,np.stack([xx,yy,z],-1).reshape(-1,3).tolist(),np.stack([i,i+1,i+n+1,i+n],-1).tolist(),mat,smooth=True)
+    X_=np.arange(x0,x1,step);Y_=np.arange(y0,y1,step);xx,yy=np.meshgrid(X_,Y_);z=fn(xx,yy);H_.GROUND.append((X_[0],Y_[0],step,z,0.));n,m=len(X_),len(Y_);i=np.arange((m-1)*n).reshape(m-1,n)[:,:-1].ravel();return E.mesh_obj(name,np.stack([xx,yy,z],-1).reshape(-1,3).tolist(),np.stack([i,i+1,i+n+1,i+n],-1).tolist(),mat,smooth=True)
 def coast(s):
     """a snowman made of sand, and the tide coming in"""
     t0=bar(53);t1=bar(54);b_=lambda t:beat(t)-B(53);nightland((.012,.028,.075),(.16,.10,.10),(.05,.045,.08));r=np.random.default_rng(3);sd=P.M('beach',(.50,.38,.24),.85);zf=lambda x,y:.05*np.sin(x*.7+np.sin(y*.5))*np.sin(y*.8)+.014*np.sin(x*5+np.sin(y*4))*np.sin(y*6)-.055*np.clip(y-1.5,0,40)
