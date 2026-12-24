@@ -113,21 +113,27 @@ def waddle(f=2.2,amp=1.):
         s=math.sin(t*f*math.tau/2);c=math.cos(t*f*math.tau);return {'L Thigh':(28*s*amp,0,0),'R Thigh':(-28*s*amp,0,0),'L Calf':(max(0,-s)*-24*amp,0,0),'R Calf':(max(0,s)*-24*amp,0,0),'Spine1':(0,5*s*amp,0),'Neck1':(9*c*amp,0,0),'Head':(-9*c*amp,0,0),'Tail':(0,0,12*s*amp)}
     return pose
 # ---- hats, beards and suits
-def santa_hat(a,name='santahat',tilt=1.):
-    """red felt, white fur, a tip that falls over"""
-    ce,Mp,nu,nv,lo=X.headmap(a);Vs,F=[],[];K=9;red=X.cloth('santa',(.36,.010,.012),'wool');fur=X.cloth('fur',(.80,.78,.74),'fur');base=Mp[2];R0=base+.6;t0=lo+(math.pi/2-lo)*2/nv;H=float(Mp[-1].mean())
-    for i in range(K+1):
-        u=i/K;w=(1-u)**.72;cz=math.sin(t0)*base.mean()+u*(H*1.05+9.)*(1-.42*u*u);cx=tilt*(17.*u**2.2);cy=3.*u*u+ (4.*u**2)
-        for j in range(nu):p=j/nu*math.tau;r=R0[j]*w+1.3*u;k=1+.035*math.sin(3*p+5*u)*(u>.1);Vs.append((ce[0]+cx+r*math.cos(p)*k*math.cos(t0*.2),ce[1]+cy+r*math.sin(p)*k,ce[2]+cz-tilt*6.5*max(0,u-.62)**1.2*3.2))
-    for i in range(K):
+def santa_hat(a,name='santahat',tilt=1.,front=4.4,back=-.3):
+    """red felt over the ears, white fur, and a tip that falls over"""
+    ce,ax,ay,yb,az,e=X.skull(a);sc=ay/9.8;Vs,F=[],[];nu=36;red=X.cloth('santa',(.36,.010,.012),'wool');fur=X.cloth('fur',(.80,.78,.74),'fur');B0=[X.shell_at(a,j/nu*math.tau,X.rim(a,j/nu*math.tau,front,back),1.,.25*sc) for j in range(nu)];c0=np.mean(B0,0);sd=1 if tilt>=0 else -1;tl=abs(tilt)
+    # the line through the middle of the hat: up, over, and down beside the ear
+    S_=[0,3,6,9,12,15,18,21,24,27,30,33];R_=[1.,1.,.93,.80,.64,.50,.40,.32,.26,.21,.17,.13];pts=[];p=np.array([0.,0.,0.]);an=0.
+    for i,s in enumerate(S_):
+        pts.append((p.copy(),an));bend=0 if s<8 else 26*tl
+        if i<len(S_)-1:an=min(172,an+bend);d=np.array([math.sin(rad(an))*.93*sd,math.sin(rad(an))*.36,math.cos(rad(an))]);p=p+d*3*sc
+    for i,(q,an) in enumerate(pts):
+        r=R_[i];x_=np.array([math.cos(rad(an))*sd,0,-math.sin(rad(an))]);y_=np.array([0,1.,0])
+        for j in range(nu):
+            b=B0[j]-c0;w=min(1,i/2.5);flat=np.array([b[0],b[1],b[2]*(1-w)]);k=r*(1+.045*math.sin(3*j/nu*math.tau+i*.9)*(i>1)+.03*math.sin(5*j/nu*math.tau-i*1.7)*(i>2));Vs.append(tuple(c0+q+x_*flat[0]*sd*k+y_*flat[1]*k+np.array([0,0,flat[2]])))
+    for i in range(len(pts)-1):
         for j in range(nu):F.append((i*nu+j,i*nu+(j+1)%nu,(i+1)*nu+(j+1)%nu,(i+1)*nu+j))
-    h=X.attach(a,name,Vs,F,red,'Head');top=np.array(Vs[-nu:]).mean(0);Bv,Bf=[],[];n=10
+    h=X.attach(a,name,Vs,F,red,'Head');m=h.modifiers.new('s','SUBSURF');m.levels=0;m.render_levels=1;top=np.array(Vs[-nu:]).mean(0);Bv,Bf=[],[];n=10
     for j in range(nu):
-        p=j/nu*math.tau;d=np.array([math.cos(p),math.sin(p),0.]);c=ce+d*(base[j]*math.cos(t0)+1.0)+np.array([0,0,math.sin(t0)*base.mean()+.4])
-        for q in range(n):s=q/n*math.tau;k=1+.10*math.sin(j*2.7+q*1.9);Bv.append(tuple(c+(d*math.cos(s)*1.7+np.array([0,0,1.])*math.sin(s)*2.7)*k))
+        d=B0[j]-c0;d[2]=0;d/=np.linalg.norm(d)
+        for q in range(n):s=q/n*math.tau;k=1+.09*math.sin(j*2.7+q*1.9);Bv.append(tuple(B0[j]+d*.3*sc+(d*math.cos(s)*1.35+np.array([0,0,1.])*math.sin(s)*2.2)*k*sc))
     for j in range(nu):
         for q in range(n):Bf.append((j*n+q,((j+1)%nu)*n+q,((j+1)%nu)*n+(q+1)%n,j*n+(q+1)%n))
-    b=X.attach(a,name+'_fur',Bv,Bf,fur,'Head');p=X.ball(a,name+'_pom',top,2.9,fur,'Head');return [h,b,p]
+    b=X.attach(a,name+'_fur',Bv,Bf,fur,'Head');p=X.ball(a,name+'_pom',top,2.7*sc,fur,'Head',lump=.16);X.scalp(a,front,back);return [h,b,p]
 def beard(a):
     """white, soft, full of crumbs"""
     fur=X.cloth('beard',(.78,.76,.72),'fur');P,W=X.weights(a.me);h=X.spot(a,'Head');e=(X.spot(a,'LEye')+X.spot(a,'REye'))/2;face=W['Head']+sum(w for k,w in W.items() if any(q in k for q in('Lip','lip','Mouth','Cheek','Jaw','Nose')));Qp=P[(face>.4)&(P[:,2]<e[2])];y0=Qp[:,1].min();mz=e[2]-6.8;Vs,F=[],[];nu,nv=26,16;r=random.Random(3)
@@ -160,8 +166,8 @@ def santa_suit(a,hat=False,white=True):
             for q in range(m):s=q/m*math.tau;Vs.append(tuple(c+d*math.cos(s)*rr+np.array([0,0,1.])*math.sin(s)*h))
         for j in range(n):
             for q in range(m):F.append((j*m+q,((j+1)%n)*m+q,((j+1)%n)*m+(q+1)%m,j*m+(q+1)%m))
-        o=X.attach(a,name,Vs,F,mat);g=o.vertex_groups.new(name='Bip01 Spine' if z>pe[2]+2 else 'Bip01 Pelvis');g.add(list(range(len(Vs))),1.,'REPLACE');return o,RR,ce
-    ring(C[:,2].min()+2.4,'hemfur',fur,2.0,3.0);o,RR,ce=ring(pe[2]+5.5,'belt',M('belt',(.012,.011,.011),.35),.7,2.9);y=ce[1]-RR[int(n*.75)]-1.4;bk=M('buckle',(.75,.52,.16),.28,1.);X.attach(a,'buckle',*join(cuboid((0,y,pe[2]+5.5+3.0),(9,.8,1.3)),cuboid((0,y,pe[2]+5.5-3.0),(9,.8,1.3)),cuboid((-4,y,pe[2]+5.5),(1.2,.8,7)),cuboid((4,y,pe[2]+5.5),(1.2,.8,7))),bk,'Spine')
+        o=X.attach(a,name,Vs,F,mat);X.follow(a,o,Vs,src=coat);return o,RR,ce
+    ring(C[:,2].min()+2.4,'hemfur',fur,2.0,3.0);o,RR,ce=ring(pe[2]+5.5,'belt',M('belt',(.012,.011,.011),.35),.7,2.9);y=ce[1]-RR[int(n*.75)]-1.4;bk=M('buckle',(.75,.52,.16),.28,1.);X.attach(a,'buckle',*join(cuboid((0,y,pe[2]+5.5+3.0),(9,.8,1.3)),cuboid((0,y,pe[2]+5.5-3.0),(9,.8,1.3)),cuboid((-4,y,pe[2]+5.5),(1.2,.8,7)),cuboid((4,y,pe[2]+5.5),(1.2,.8,7))),bk,'Spine');boots(a,fur)
     for s in 'LR':cuff(a,s,fur)
     # fur down the front, and a collar
     Vs,F=[],[];zz=np.linspace(C[:,2].min()+3,X.spot(a,'Neck')[2]-3,14)
@@ -170,12 +176,29 @@ def santa_suit(a,hat=False,white=True):
         for q in range(8):s=q/8*math.tau;Vs.append((math.cos(s)*2.5,y+math.sin(s)*1.2,z))
     for i in range(len(zz)-1):
         for q in range(8):F.append((i*8+q,i*8+(q+1)%8,(i+1)*8+(q+1)%8,(i+1)*8+q))
-    o=X.attach(a,'frontfur',Vs,F,fur);sp1=X.spot(a,'Spine1')[2]
-    for nme,lo_,hi in(('Pelvis',-99,pe[2]),('Spine',pe[2],sp1-4),('Spine1',sp1-4,sp[2]),('Spine2',sp[2],999)):
-        ix=[i for i,v in enumerate(Vs) if lo_<=v[2]<hi]
-        if ix:o.vertex_groups.new(name='Bip01 '+nme).add(ix,1.,'REPLACE')
+    o=X.attach(a,'frontfur',Vs,F,fur);X.follow(a,o,Vs,src=coat)
     if white:beard(a)
     if hat:santa_hat(a)
+def boots(a,fur=None,mat=None,up=17.):
+    """black boots, and white fur where they end"""
+    P,W=X.body(a);src=a.me;an=X.spot(a,'L Foot')[2];mt=mat or M('bootl',(.012,.011,.011),.32);z=lambda *k:sum(W.get(x,0) for x in k);keep=(z('L Foot','R Foot','L Toe0','R Toe0','L Calf','R Calf')>.5)&(P[:,2]<an+up);o=src.copy();o.data=src.data.copy();bpy.context.scene.collection.objects.link(o);o.name=a.name+'_boots';o.parent=a.arm
+    if o.data.shape_keys:o.shape_key_clear()
+    bm=bmesh.new();bm.from_mesh(o.data)
+    if len(bm.verts)!=len(P):bm.free();bpy.data.objects.remove(o);return
+    bm.verts.ensure_lookup_table();bmesh.ops.delete(bm,geom=[f for f in bm.faces if not all(keep[v.index] for v in f.verts)],context='FACES');bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.05)
+    for _ in range(3):bmesh.ops.smooth_vert(bm,verts=[v for v in bm.verts if not v.is_boundary],factor=.5,use_axis_x=True,use_axis_y=True,use_axis_z=True)
+    bm.normal_update()
+    for v in bm.verts:k=max(0,min(1,(v.co.z-an)/up));d=v.normal*(.75+1.5*k);d.z=max(d.z,-.12);v.co+=d
+    bm.to_mesh(o.data);bm.free();o.data.materials.clear();o.data.materials.append(mt);o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons));o.data.polygons.foreach_set('material_index',[0]*len(o.data.polygons))
+    if 'custom_normal' in o.data.attributes:o.data.attributes.remove(o.data.attributes['custom_normal'])
+    for s in 'LR':
+        c=X.spot(a,s+' Calf');f=X.spot(a,s+' Foot');u=(an+up-.5-f[2])/(c[2]-f[2]);p0=f+(c-f)*u;k=(W[s+' Calf']>.4)&(np.abs(P[:,2]-p0[2])<4);R_=np.hypot(P[k][:,0]-p0[0],P[k][:,1]-p0[1]).max()+2.6 if k.any() else 8.5;Vs,F=[],[];n,m=18,8
+        for j in range(n):
+            q=j/n*math.tau;d=np.array([math.cos(q),math.sin(q),0])
+            for i in range(m):t=i/m*math.tau;Vs.append(tuple(p0+d*(R_+1.5*math.cos(t))+np.array([0,0,2.3*math.sin(t)])))
+        for j in range(n):
+            for i in range(m):F.append((j*m+i,((j+1)%n)*m+i,((j+1)%n)*m+(i+1)%m,j*m+(i+1)%m))
+        if fur:X.attach(a,'bootfur'+s,Vs,F,fur,s+' Calf')
 def cuff(a,s,mat,r=1.9,h=2.6):
     f,h_=X.spot(a,s+' Forearm'),X.spot(a,s+' Hand');d=h_-f;L=np.linalg.norm(d);d/=L;c=f+d*(L*.93);u=np.cross(d,[0,0,1.]);u/=np.linalg.norm(u);w=np.cross(d,u);Vs,F=[],[];n,m=16,8
     for j in range(n):
@@ -208,22 +231,22 @@ def neon():
 def tracksuit(a,band=True):
     c=X.coat(a,(1,0,1),'neon_','wool',7,1.9);c.data.materials.clear();c.data.materials.append(neon());trousers(a,None,'x',mat=neon(),thick=1.5)
     if band:
-        ce,Mp,nu,nv,lo=X.headmap(a);Vs,F=[],[];n=8;m=M('band',(.95,.02,.32),.7,emit=(.95,.02,.32),es=.12)
+        ce,Mp,nu,nv,lo=X.headmap(a,pad=0.);ce,ax,ay,yb,az,e=X.skull(a);sc=ay/9.8;Vs,F=[],[];n=10;m=M('band',(.95,.02,.32),.8,emit=(.95,.02,.32),es=.10)
         for j in range(nu):
-            p=j/nu*math.tau;d=np.array([math.cos(p),math.sin(p),0]);r=(Mp[3][j]+Mp[4][j])/2*math.cos(.42)
-            for q in range(n):s=q/n*math.tau;Vs.append(tuple(ce+d*(r+.2+.7*math.cos(s))+np.array([0,0,5.3+2.0*math.sin(s)+.9*math.sin(p)])))
+            p=j/nu*math.tau;t=X.rim(a,p,4.9,3.2);d=np.array([math.cos(t)*math.cos(p),math.cos(t)*math.sin(p),math.sin(t)]);c0=ce+d*(X.felt(a,p,t,2)+.05);f_=np.array([math.cos(p),math.sin(p),0.])
+            for q in range(n):s=q/n*math.tau;Vs.append(tuple(c0+f_*(.10+.42*math.cos(s))*sc+np.array([0,0,1.55*math.sin(s)])*sc))
         for j in range(nu):
             for q in range(n):F.append((j*n+q,((j+1)%nu)*n+q,((j+1)%nu)*n+(q+1)%n,j*n+(q+1)%n))
-        X.attach(a,'band',Vs,F,m,'Head')
+        X.attach(a,'band',Vs,F,m,'Head');X.press(a,lambda c:max(0,1-abs(c.z-(e[2]+(4.9+(3.2-4.9)*(c.y-(ce[1]-ay))/(ay+yb))*sc))/(3.4*sc))**.7)
     return c
 def earmuffs(a,c=(.86,.80,.80)):
     """she'll wear these. Not the coat"""
-    P,W=X.weights(a.me);fur=X.cloth('muff%d'%(sum(c)*100),c,'fur');bd=M('muffband',(.45,.05,.14),.35);e=(X.spot(a,'LEye')+X.spot(a,'REye'))/2;h=W['Head']>.5;Q_=P[h];k=(np.abs(Q_[:,2]-(e[2]-1.5))<2.5)&(np.abs(Q_[:,1]-(e[1]+8.))<4);xw=np.abs(Q_[k][:,0]).max() if k.any() else 7.6;cy=e[1]+7.6;top=Q_[(np.abs(Q_[:,1]-cy)<2.5)][:,2].max()
-    for sg in(-1,1):X.ball(a,'muff%d'%sg,(sg*(xw+.6),cy,e[2]-1.6),3.7,fur,'Head',lump=.10,sq=(.62,1,1))
-    Vs,F=[],[];n=22;m=8
+    fur=X.cloth('muff%d'%(sum(c)*100),c,'fur');bd=M('muffband',(.45,.05,.14),.35);ce,ax,ay,yb,az,e=X.skull(a);_,Mp,nu,nv,lo=X.headmap(a,pad=0.);sc=ay/9.8;ez=e[2]-2.0*sc;cy=ce[1]+.6*sc
+    for sg in(-1,1):X.ball(a,'muff%d'%sg,(sg*(X.felt(a,0 if sg>0 else math.pi,-.30,1)*.955+.55*sc),cy,ez),3.6*sc,fur,'Head',lump=.16,sq=(.50,1,1))
+    Vs,F=[],[];n=26;m=8
     for i in range(n+1):
-        t=i/n*math.pi;x=math.cos(t)*(xw+1.0);z=e[2]-1.6+math.sin(t)**.9*(top-e[2]+2.4)
-        for q in range(m):s=q/m*math.tau;d=np.array([math.cos(t),0,math.sin(t)]);p=np.array([x,cy,z])+d*.32*math.cos(s)+np.array([0,1.,0])*.85*math.sin(s);Vs.append(tuple(p))
+        t=i/n*math.pi;d=np.array([math.cos(t),0,math.sin(t)]);el=math.asin(max(0,d[2]));r=X.felt(a,0 if d[0]>0 else math.pi,el,1)+.22*sc;p=ce+d*r;p[1]=cy;k=min(1,min(i,n-i)/3.);p[2]=p[2]*k+(1-k)*(ez+2.2*sc);p[0]=p[0]*k+(1-k)*math.copysign(X.felt(a,0 if d[0]>0 else math.pi,-.05,1)+.9*sc,d[0])
+        for q in range(m):s=q/m*math.tau;Vs.append(tuple(p+d*.26*sc*math.cos(s)+np.array([0,1.,0])*.8*sc*math.sin(s)))
     for i in range(n):
         for q in range(m):F.append((i*m+q,i*m+(q+1)%m,(i+1)*m+(q+1)%m,(i+1)*m+q))
     X.attach(a,'muffband',Vs,F,bd,'Head')
@@ -251,24 +274,27 @@ def present(p,s,c,ribbon=(.75,.5,.12),rot=(0,0,0),parent=None,seed=0):
         for i in range(m):f=i/(m-1);r=k*math.sin(f*math.pi)*1.;pp=u*(k*1.05*math.sin(f*math.pi*.98)*(1 if f<.5 else .75))+V((0,0,z/2+k*.62*math.sin(f*math.tau*.5)*(f<.55)+k*.30*(f>=.55)*math.sin(f*math.pi)));Vs+=[tuple(pp-q*w*.42),tuple(pp+q*w*.42)]
         F+=[(b0+2*i,b0+2*i+1,b0+2*i+3,b0+2*i+2) for i in range(m-1)]
     mesh('bow',Vs,F,rb,o,solid=.002);return o
-def hat_geo(R=9.5,H=24,tilt=1.,nu=26,K=9):
-    """a Santa hat that sits on nobody in particular. Brim around the origin"""
-    Vs,F=[],[]
-    for i in range(K+1):
-        u=i/K;w=(1-u)**.72
-        for j in range(nu):p=j/nu*math.tau;r=(R*w+R*.12*u)*(1+.035*math.sin(3*p+5*u)*(u>.1));Vs.append((tilt*H*.72*u**2.2+r*math.cos(p),H*.12*u*u+r*math.sin(p),H*u*(1-.42*u*u)-tilt*H*.27*max(0,u-.62)**1.2*3.2))
-    for i in range(K):
+def hat_geo(R=9.5,H=24,tilt=1.,nu=32,K=9):
+    """a Santa hat that sits on nobody in particular. Brim around the origin, the same cut as the one people wear"""
+    sc=R/9.5;S_=[0,3,6,9,12,15,18,21,24,27,30,33];R_=[1.,1.,.95,.83,.67,.52,.41,.33,.27,.21,.17,.13];pts=[];p=np.zeros(3);an=0.;Vs,F=[],[]
+    for i,s in enumerate(S_):
+        pts.append((p.copy(),an));bend=0 if s<8 else 26*tilt
+        if i<len(S_)-1:an=min(166,an+bend);p=p+np.array([math.sin(rad(an))*.93,math.sin(rad(an))*.36,math.cos(rad(an))])*3*sc
+    for i,(q,an) in enumerate(pts):
+        r=R_[i]*R;x_=np.array([math.cos(rad(an)),0,-math.sin(rad(an))])
+        for j in range(nu):t=j/nu*math.tau;k=r*(1+.045*math.sin(3*t+i*.9)*(i>1)+.03*math.sin(5*t-i*1.7)*(i>2));Vs.append(tuple(q+x_*math.cos(t)*k*.90+np.array([0,math.sin(t)*k*1.06,0])))
+    for i in range(len(pts)-1):
         for j in range(nu):F.append((i*nu+j,i*nu+(j+1)%nu,(i+1)*nu+(j+1)%nu,(i+1)*nu+j))
     top=np.array(Vs[-nu:]).mean(0);Bv,Bf=[],[];n=10
     for j in range(nu):
-        p=j/nu*math.tau;d=np.array([math.cos(p),math.sin(p),0.])
-        for q in range(n):s=q/n*math.tau;k=1+.10*math.sin(j*2.7+q*1.9);Bv.append(tuple(d*(R+R*.05)+(d*math.cos(s)*R*.17+np.array([0,0,1.])*math.sin(s)*R*.27)*k))
+        t=j/nu*math.tau;d=np.array([math.cos(t)*.90,math.sin(t)*1.06,0.]);c=d*(R+.4*sc)
+        for q in range(n):s=q/n*math.tau;k=1+.09*math.sin(j*2.7+q*1.9);Bv.append(tuple(c+(d*math.cos(s)*1.35+np.array([0,0,1.])*math.sin(s)*2.2)*k*sc))
     for j in range(nu):
         for q in range(n):Bf.append((j*n+q,((j+1)%nu)*n+q,((j+1)%nu)*n+(q+1)%n,j*n+(q+1)%n))
-    return (Vs,F),join((Bv,Bf),ellipsoid(tuple(top),(R*.30,)*3,16))
+    return (Vs,F),join((Bv,Bf),ellipsoid(tuple(top),(2.7*sc,)*3,16))
 def loose_hat(p=(0,0,0),rot=(0,0,0),scale=1.,parent=None,**k):
     """the hat by itself, in metres"""
-    o=empty(p,rot,'hat',parent);o.scale=(scale*.01,)*3;a,b=hat_geo(**k);mesh('hat_red',a[0],a[1],X.cloth('santa',(.36,.010,.012),'wool'),o);mesh('hat_fur',b[0],b[1],X.cloth('fur',(.80,.78,.74),'fur'),o);return o
+    o=empty(p,rot,'hat',parent);o.scale=(scale*.01,)*3;a,b=hat_geo(**k);mesh('hat_red',a[0],a[1],X.cloth('santa',(.36,.010,.012),'wool'),o,sub=1);mesh('hat_fur',b[0],b[1],X.cloth('fur',(.80,.78,.74),'fur'),o);return o
 def on_bone(an,o,bone,at=(0,0,0)):
     """fixes an object to an animal's joint. at: metres from the joint, in the animal's standing pose"""
     b=an.arm.data.bones[an.names[an.bonekey(bone)]];o.parent=an.arm;o.parent_type='BONE';o.parent_bone=b.name;h=an.arm.matrix_basis if 0 else None

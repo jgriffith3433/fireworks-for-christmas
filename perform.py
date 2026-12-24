@@ -83,19 +83,21 @@ def gauss(X,s):
 def smoothq(QS,s):
     """smooth turning: averages of neighbouring orientations, good for small steps"""
     X=gauss(QS.astype(float),s);return (X/np.linalg.norm(X,axis=-1,keepdims=True)).astype(np.float32)
-def plant(a,QS,L,R,RL,RY,fps=24.,lock=True):
+def plant(a,QS,L,R,RL,RY,fps=24.,lock=True,seat=False):
     """feet stop sliding, stop sinking and stop floating. All arrays run over frames"""
     g=a.rig=getattr(a,'rig',None) or D.Rig(a);n=len(QS);i=g.i;sc=a.root.scale[0];B=a.arm.data.bones;hA=max(.03,B['Bip01 L Foot'].head_local.z*.01) ;hT=max(.005,B['Bip01 L Toe0'].head_local.z*.01);PW=np.zeros((n,2,2,3));W_=[None]*n;Pp_=[None]*n
     for f in range(n):
         W,Pp=g.fk(QS[f],V(L[f]),Q(R[f]));W_[f]=W;Pp_[f]=Pp;z=Q((0,0,1),float(RY[f,0]))
         for k,s in enumerate('LR'):
             for j,b in enumerate((' Foot',' Toe0')):PW[f,k,j]=(z@Pp[i[s+b]])*sc+V(RL[f])
-    gz=ground(PW[...,0],PW[...,1]);cl=np.minimum(PW[:,:,0,2]-hA*sc-gz[:,:,0],PW[:,:,1,2]-hT*sc-gz[:,:,1])      # room under each foot
-    low=cl.min(1);w=int(.42*fps);base=np.array([np.percentile(low[max(0,f-w):f+w+1],12) for f in range(n)]);base=gauss(base[:,None],fps*.16)[:,0];cl=cl-base[:,None];dz=-base/sc
+    gz=ground(PW[...,0],PW[...,1])
+    if abs(RL[:,2].mean()-gz.mean())>.45:gz=np.broadcast_to(RL[:,2][:,None,None],gz.shape)      # on a floor of their own
+    cl=np.minimum(PW[:,:,0,2]-hA*sc-gz[:,:,0],PW[:,:,1,2]-hT*sc-gz[:,:,1])      # room under each foot
+    low=cl.min(1);w=int(.42*fps);base=np.array([np.percentile(low[max(0,f-w):f+w+1],12) for f in range(n)]);base=gauss(base[:,None],fps*.16)[:,0]*(0 if seat else 1);cl=cl-base[:,None];dz=-base/sc
     T=PW[:,:,0].copy();T[:,:,2]+=(dz*sc)[:,None];v=np.linalg.norm(np.gradient(gauss(T[:,:,:2],1.),axis=0),axis=-1)*fps if n>2 else np.zeros((n,2))
     off=np.zeros((n,2,3));I=[[],[]]
     for k in range(2):
-        on=(cl[:,k]<.035)&(v[:,k]<.42);f=0
+        on=((cl[:,k]<.035)&(v[:,k]<.42)) if not seat else (v[:,k]<.30);f=0
         while f<n:
             if on[f]:
                 e=f
@@ -119,7 +121,10 @@ def plant(a,QS,L,R,RL,RY,fps=24.,lock=True):
         q=QS[f].copy();l1=V(oL[f]);r1=Q(R[f]);iz=Q((0,0,1),-float(RY[f,0]));tg=[iz@(V(T[f,k]+off[f,k])-V(RL[f]))/sc for k in range(2)];W0=W_[f];P0=[p+V((0,0,dz[f])) if p is not None else None for p in Pp_[f]];hip=[P0[i[s+' Thigh']] for s in 'LR'];M_=(g.th+g.ca)*.994;dr=0
         for k in range(2):
             d=hip[k]-tg[k]
-            if d.length>M_:h2=d.x**2+d.y**2;dr=max(dr,d.z-math.sqrt(max(M_*M_-h2,.01)))
+            if d.length>M_:
+                h2=d.x**2+d.y**2
+                if seat:sh=math.sqrt(max(M_*M_-d.z**2,.01)/max(h2,1e-6));tg[k]=V((hip[k].x-d.x*sh,hip[k].y-d.y*sh,tg[k].z))      # a foot that cannot reach comes closer
+                else:dr=max(dr,d.z-math.sqrt(max(M_*M_-h2,.01)))
         if dr>0:l1.z-=min(dr,.12);oL[f,2]-=min(dr,.12);P0=[p-V((0,0,min(dr,.12))) if p is not None else None for p in P0]
         def put(nm,Wd,q=q,l1=l1,r1=r1):W,_=g.fk(q,l1,r1);kk=i[nm];p=g.p[kk];q[kk]=tuple((W[p]@g.R[kk]).inverted()@Wd)
         for k,s in enumerate('LR'):

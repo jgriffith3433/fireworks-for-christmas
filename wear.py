@@ -33,7 +33,7 @@ def attach(a,name,V,F,mat,bone=None,uv=None,W=None):
     if bone:o.vertex_groups.new(name='Bip01 '+bone).add(list(range(len(V))),1.,'REPLACE')
     return o
 def coat(a,c,name,kind='puffer',hem=None,thick=2.0,open_=False):
-    src=a.me;P,W=weights(src);z=lambda *k:sum(W.get(x,0) for x in k);torso=z('Spine','Spine1','Spine2','L Clavicle','R Clavicle','Neck');arms=z('L UpperArm','R UpperArm','L Forearm','R Forearm');pel=z('Pelvis','L Thigh','R Thigh');top=P[:,2].max();hip=float((P[:,2]*W['Pelvis']).sum()/max(W['Pelvis'].sum(),1e-6));hem=hip-(6 if hem is None else hem);hand=z('L Hand','R Hand',*[k for k in W if 'Finger' in k]);head=z('Head',*[k for k in W if k[:1] in 'MLR' and k not in('L Clavicle',) and any(q in k for q in('Eye','Lip','Mouth','Cheek','Brow','Jaw','Masseter','Caninus','Nose','Tongue','lip'))])
+    body(a);src=a.me;P,W=weights(src);z=lambda *k:sum(W.get(x,0) for x in k);torso=z('Spine','Spine1','Spine2','L Clavicle','R Clavicle','Neck');arms=z('L UpperArm','R UpperArm','L Forearm','R Forearm');pel=z('Pelvis','L Thigh','R Thigh');top=P[:,2].max();hip=float((P[:,2]*W['Pelvis']).sum()/max(W['Pelvis'].sum(),1e-6));hem=hip-(6 if hem is None else hem);hand=z('L Hand','R Hand',*[k for k in W if 'Finger' in k]);head=z('Head',*[k for k in W if k[:1] in 'MLR' and k not in('L Clavicle',) and any(q in k for q in('Eye','Lip','Mouth','Cheek','Brow','Jaw','Masseter','Caninus','Nose','Tongue','lip'))])
     keep=((torso+arms>.45)|((pel>.4)&(P[:,2]>hem)))&(hand<.35)&(head<.4)
     o=src.copy();o.data=src.data.copy();bpy.context.scene.collection.objects.link(o);o.name=a.name+'_coat';o.parent=a.arm
     if o.data.shape_keys:o.shape_key_clear()
@@ -105,19 +105,89 @@ def headmap(a,pad=.8,nu=40,nv=14,lo=-.15):
     k=next(i for i in range(nv+1) if lo+(math.pi/2-lo)*i/nv>=.34)
     for i in range(k):M[i]=np.minimum(M[i],M[k]*(1.015+.012*(k-i)))      # not over the ears
     return c,M+pad,nu,nv,lo
-def beanie(a,c,name,pom=None,kind='knit',tall=1.12):
-    ce,M,nu,nv,lo=headmap(a);V,F,UV=[],[],[];brim=3
-    rows=[]
+def body(a):
+    """the first look at somebody, before clothes hide them: points and which joints hold them"""
+    if not hasattr(a,'_bw'):a._bw=weights(a.me)
+    return a._bw
+def follow(a,o,V,near=None,src=None):
+    """a piece of clothing moves with the skin right under it"""
+    P,W=weights(src) if src else body(a);V=np.asarray(V,float);nm=list(W);M=np.stack([W[n] for n in nm],1);ix=np.empty(len(V),int)
+    ok=np.ones(len(P),bool) if near is None else near(P,W);I=np.flatnonzero(ok)
+    for i in range(0,len(V),256):D=((V[i:i+256,None]-P[None,I])**2).sum(-1);ix[i:i+256]=I[D.argmin(1)]
+    G=M[ix]
+    for j,n in enumerate(nm):
+        k=np.flatnonzero(G[:,j]>.01)
+        if len(k):
+            g=o.vertex_groups.new(name='Bip01 '+n)
+            for i in k:g.add([int(i)],float(G[i,j]),'REPLACE')
+    return o
+def skull(a):
+    """the head felt from outside: skin only, and with hair. Centre, half width, half length to the front, to the back, height, and where the eyes are"""
+    if hasattr(a,'_sk'):return a._sk
+    from mathutils.bvhtree import BVHTree
+    P,W=body(a);me=a.me.data;nm=[(m.name.lower() if m else '') for m in me.materials];hw=W['Head']+sum(w for k,w in W.items() if any(q in k for q in('Eye','Brow','Nose','Cheek','Jaw')));co=[tuple(p) for p in P];skin,hair=[],[]
+    for f in me.polygons:
+        if min(hw[i] for i in f.vertices)<.4:continue
+        n=nm[f.material_index] if f.material_index<len(nm) else ''
+        (hair if 'opacity' in n or 'glass' in n else skin if 'head' in n else hair if 'body' not in n else []).append(tuple(f.vertices))
+    e=(spot(a,'LEye')+spot(a,'REye'))/2;ix=sorted({i for f in skin for i in f});Q=P[ix];U=Q[Q[:,2]>e[2]+1.];ce=np.array([0.,(U[:,1].min()+U[:,1].max())/2,e[2]+1.5]);T1=BVHTree.FromPolygons(co,skin);T2=BVHTree.FromPolygons(co,skin+hair);nu,nv,lo=48,24,-.75;M=np.zeros((3,nv+1,nu))
+    for q,T in enumerate((T1,T2)):
+        for i in range(nv+1):
+            t=lo+(math.pi/2-lo)*i/nv
+            for j in range(nu):
+                p=j/nu*math.tau;d=Vector((math.cos(t)*math.cos(p),math.cos(t)*math.sin(p),math.sin(t)));h=T.ray_cast(Vector(ce)+d*45,-d);M[q,i,j]=45-h[3] if h[0] is not None and 45-h[3]>3 else 0
+        for i in range(nv,-1,-1):
+            z=M[q,i]==0
+            if z.any():M[q,i][z]=(M[q,i][~z].mean() if (~z).any() else M[q,min(nv,i+1)].mean())
+        for _ in range(2):X=np.pad(M[q],((1,1),(0,0)),'edge');Y=np.concatenate([M[q][:,-1:],M[q],M[q][:,:1]],1);M[q]=np.maximum((X[:-2]+X[2:]+Y[:,:-2]+Y[:,2:]+4*M[q])/8,M[q]*.97)
+    H=np.maximum(M[0]+.45,M[1]-1.5)            # a hat presses hair flat, but not all of it
+    H=np.minimum(H,np.median(H,1)[:,None]*1.17);H=np.maximum(H,M[0]*.9)
+    for _ in range(14):X=np.pad(H,((1,1),(0,0)),'edge');Y=np.concatenate([H[:,-1:],H,H[:,:1]],1);H=(X[:-2]+X[2:]+Y[:,:-2]+Y[:,2:]+4*H)/8;H[-1]=H[-1].mean()
+    M[2]=np.maximum(H,M[0]*.99);M[2,-1]=M[2,-1].mean();M[2,-2]=M[2,-2]*.5+M[2,-2].mean()*.5
+    k=int((.12-lo)/(math.pi/2-lo)*nv);a._skm=(M,nu,nv,lo);a._sk=(ce,(M[0,k,0]+M[0,k,nu//2])/2,M[0,k,3*nu//4],M[0,k,nu//4],M[0,-1].mean(),e);return a._sk
+def felt(a,p,t,hair=0):
+    """how far out the head is in one direction"""
+    skull(a);M,nu,nv,lo=a._skm;i=max(0.,min(nv-1e-6,(t-lo)/(math.pi/2-lo)*nv));j=(p/math.tau*nu)%nu;i0,j0=int(i),int(j)%nu;f,g=i-i0,j-int(j);j1=(j0+1)%nu;m=M[hair];return (m[i0,j0]*(1-g)+m[i0,j1]*g)*(1-f)+(m[i0+1,j0]*(1-g)+m[i0+1,j1]*g)*f
+def shell_at(a,p,t,k=1.,pad=0.,hair=2):
+    """a point on the head, seen from its centre at azimuth p and height angle t"""
+    ce=skull(a)[0];d=np.array([math.cos(t)*math.cos(p),math.cos(t)*math.sin(p),math.sin(t)]);return ce+d*(felt(a,p,t,hair)*k+pad)
+def rim(a,p,front=4.7,back=.4,k=1.,pad=0.):
+    """where a hat's edge crosses the head at azimuth p: over the eyebrows, down to the nape"""
+    ce,ax,ay,yb,az,e=skull(a);lo_,hi=-.6,1.4
+    for _ in range(26):
+        m=(lo_+hi)/2;q=shell_at(a,p,m,k,pad);w=(q[1]-(ce[1]-ay))/(ay+yb);z=e[2]+(front+(back-front)*w)*ay/10.
+        if q[2]<z:lo_=m
+        else:hi=m
+    return (lo_+hi)/2
+def press(a,where,inset=.3,hair=2):
+    """hair under a hat lies flat. where(point) says how much: 0 not at all, 1 completely"""
+    if a.me.data.users>1 or not a.me.get('own'):a.me.data=a.me.data.copy();a.me['own']=1
+    me=a.me.data;ce=skull(a)[0];n=len(me.vertices);C=np.empty(n*3,np.float32);me.vertices.foreach_get('co',C);C=C.reshape(-1,3);hd={g.index for g in a.me.vertex_groups if g.name.replace('Bip01 ','') in('Head','HeadNub') or any(q in g.name for q in('Ponytail','Hair'))};D=np.zeros((n,3),np.float32)
+    for v in me.vertices:
+        if v.co.z<ce[2]-6 or not any(g.group in hd and g.weight>.4 for g in v.groups):continue
+        k=where(v.co)
+        if k<=0:continue
+        d=np.array(v.co)-ce;r=np.linalg.norm(d);d/=r;R=felt(a,math.atan2(d[1],d[0])%math.tau,math.asin(max(-1,min(1,d[2]))),hair)-inset
+        if r>R:D[v.index]=d*(R-r)*k
+    if not np.abs(D).max()>0:return
+    if me.shape_keys:
+        for kb in me.shape_keys.key_blocks:K=np.empty(n*3,np.float32);kb.data.foreach_get('co',K);kb.data.foreach_set('co',(K+D.ravel()))
+    me.vertices.foreach_set('co',(C+D).ravel());me.update()
+def scalp(a,front=4.7,back=.4,up=.2):
+    """everything above a hat's edge goes under the hat"""
+    ce,ax,ay,yb,az,e=skull(a);s=ay/10.
+    def w(c):q=(c.y-(ce[1]-ay))/(ay+yb);return max(0,min(1,(c.z-(e[2]+(front+(back-front)*q+up)*s))/(1.*s)+.6))
+    press(a,w)
+def beanie(a,c,name,pom=None,kind='knit',tall=1.07,front=4.5,back=-.2):
+    """a knitted hat that sits on the head: a turned-up cuff, a soft crown that slumps back a little"""
+    ce,ax,ay,yb,az,e=skull(a);body(a);nu,nv=44,15;V,F,UV=[],[],[];sc=ay/9.8;r=random.Random(len(name)*7+int(ax*100));lean=r.uniform(-.8,.8)
     for i in range(nv+1):
-        t=lo+(math.pi/2-lo)*i/nv;rows.append((t,M[i]*(1+(tall-1)*(i/nv)**1.5)+(.45,.75,.70,.25)[min(i,3)]+.20*np.sin(np.arange(nu)*.9+i*1.3)*(i>brim)))
-    for i,(t,r) in enumerate(rows):
-        for j in range(nu):p=j/nu*math.tau;q=t-.17*math.sin(p)*(1-i/nv);V.append(tuple(ce+np.array([math.cos(q)*math.cos(p),math.cos(q)*math.sin(p),math.sin(q)])*r[j]))
-    for i in range(nv):
         for j in range(nu):
-            k=(j+1)%nu;F.append((i*nu+j,i*nu+k,(i+1)*nu+k,(i+1)*nu+j));u=lambda x:x*1.6;UV.extend(((u(j),i*1.4),(u(j+1),i*1.4),(u(j+1),i*1.4+1.4),(u(j),i*1.4+1.4)))
-    o=attach(a,'beanie',V,F,cloth(name,c,kind),'Head',UV);s=o.modifiers.new('t','SOLIDIFY');s.thickness=.7;s.offset=1
-    if pom:
-        top=np.array(V[-nu:]).mean(0);E_=[];ball(a,'pom',top+np.array([0,0,2.2]),3.3,cloth('pom_'+name,pom,'fur'),'Head')
+            p=j/nu*math.tau;t0=rim(a,p,front,back);u=i/nv;t=t0+(math.pi/2-t0)*u;cuff=(.35,.62,.62,.52,.12)[min(i,4)] if i<5 else .1;q=shell_at(a,p,t,1.+.035*(u>.3)*math.sin(min(1,(u-.3)/.5)*math.pi)*(u>.3),cuff*sc);h=max(0,(u-.45)/.55);q=q+np.array([lean*h*h,1.5*h*h,(tall-1)*az*1.35*h**1.4])*sc;q=q+(q-ce)/np.linalg.norm(q-ce)*(.13*math.sin(j*math.tau/4.4)+.12*math.sin(3*p+u*5+lean))*sc*(i>4)*(1-h*.6);V.append(tuple(q))
+    for i in range(nv):
+        for j in range(nu):k=(j+1)%nu;F.append((i*nu+j,i*nu+k,(i+1)*nu+k,(i+1)*nu+j));u=lambda x:x*1.45;UV.extend(((u(j),i*1.35),(u(j+1),i*1.35),(u(j+1),i*1.35+1.35),(u(j),i*1.35+1.35)))
+    o=attach(a,'beanie',V,F,cloth(name,c,kind),'Head',UV);s=o.modifiers.new('t','SOLIDIFY');s.thickness=.55;s.offset=-1;scalp(a,front,back)
+    if pom:top=np.array(V[-nu:]).mean(0);ball(a,'pom',top+np.array([0,.2,1.7])*sc,2.6*sc,cloth('pom_'+name,pom,'fur'),'Head',lump=.2)
     return o
 def ball(a,name,p,r,mat,bone,N=20,lump=.12,seed=1,sq=(1,1,1)):
     R=random.Random(seed);V,F=[],[];H=N//2
@@ -148,12 +218,24 @@ def scarf(a,c,name,c2=None,seed=1,pad=2.4,tail=True):
         for i in range(n+1):
             t=i/n*math.tau;rr=R[i%n]+ex;d=np.array([math.cos(t),math.sin(t),0]);path.append((np.array([ce[0],ce[1],z+dz])+d*rr+np.array([0,0,.9*math.sin(t+ph)+.4*math.sin(3*t+ph)-1.3*max(0,-math.sin(t))]),d,(0,0,1)))
         tube(path,1.7,2.9)
+    n0=len(V)
     if tail:
-        P,W=weights(a.me);y=(3.2 if seed%2 else -3.2);path=[]
-        for i in range(9):
-            zz=z-2-i*3.1;k=(np.abs(P[:,2]-zz)<3)&(np.abs(P[:,0]-y)<5);x=(P[k][:,1].min() if k.any() else ce[1]-9)-2.6-.02*i*i;path.append(((y+.5*math.sin(i*.8+seed),x,zz),(0,-1,.12),(1,0,0)))
-        tube(path,.75,3.3)
-    o=attach(a,'scarf',V,F,cloth(name,c,'knit'),'Spine2',UV);return o
+        P,W=body(a);y=(3.2 if seed%2 else -3.2);path=[];arm=sum(W.get(k,0) for k in('L UpperArm','R UpperArm','L Forearm','R Forearm','L Hand','R Hand'));top=sum(W.get(k,0) for k in('Spine','Spine1','Spine2','Pelvis','L Clavicle','R Clavicle'));cO=bpy.data.objects.get(a.name+'_coat');Cc=np.array([tuple(v.co) for v in cO.data.vertices]) if cO else None
+        for i in range(10):
+            zz=z-1.2-i*2.9;k=(np.abs(P[:,2]-zz)<2.6)&(np.abs(P[:,0]-y)<4)&(top>.4);x=P[k][:,1].min() if k.any() else ce[1]-9
+            if Cc is not None:
+                k=(np.abs(Cc[:,2]-zz)<2.6)&(np.abs(Cc[:,0]-y)<4)
+                if k.any():x=min(x,Cc[k][:,1].min())
+            path.append([y+.45*math.sin(i*.8+seed)-.10*i*(1 if y>0 else -1)*.6,x-.75,zz])
+        q=np.array([p[1] for p in path]);q=np.convolve(np.pad(q,1,'edge'),[.25,.5,.25],'valid');q=np.minimum(q,np.array([p[1] for p in path])+.1);path=[((p[0],x,p[2]),(0,-1,.1),(1,0,0)) for p,x in zip(path,q)];tube(path,.62,3.0)
+    o=attach(a,'scarf',V,F,cloth(name,c,'knit'),None,UV);o.vertex_groups.new(name='Bip01 Neck').add(list(range(n0)),.45,'REPLACE');o.vertex_groups.new(name='Bip01 Spine2').add(list(range(n0)),.55,'REPLACE')
+    if tail:
+        t=E.mesh_obj('tmp',V[n0:],[]);P,W=body(a);nm=list(W);T_=np.array(V[n0:]);ok=np.flatnonzero(top>.5)
+        ix=[ok[np.argmin(((P[ok]-v)**2).sum(1))] for v in T_];bpy.data.objects.remove(t)
+        for j,n_ in enumerate(nm):
+            for i,q in enumerate(ix):
+                if W[n_][q]>.02:(o.vertex_groups.get('Bip01 '+n_) or o.vertex_groups.new(name='Bip01 '+n_)).add([n0+i],float(W[n_][q]),'REPLACE')
+    return o
 WOOL=[('red',(.30,.018,.02)),('green',(.015,.10,.045)),('cream',(.55,.47,.36)),('navy',(.012,.022,.07)),('mustard',(.42,.21,.02)),('grey',(.11,.115,.125)),('wine',(.12,.012,.03)),('teal',(.01,.11,.12))]
 COAT=[('black',(.012,.013,.016)),('navy2',(.012,.02,.05)),('olive',(.045,.05,.022)),('burgundy',(.10,.012,.02)),('sand',(.28,.20,.12)),('slate',(.05,.06,.075)),('rust',(.25,.07,.02)),('forest',(.012,.05,.03))]
 def winter(a,seed,coat_=True,hat=.62,sc=.7):

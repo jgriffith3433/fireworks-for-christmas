@@ -65,7 +65,7 @@ def bake(shot,f0,f1):
             s=(QS[k]*QS[k-1]).sum(-1)<0;QS[k][s]*=-1
             if (R[k]*R[k-1]).sum()<0:R[k]*=-1
         if isinstance(a,A.Actor) and not getattr(a,'free',False):
-            QS,L,_=H.plant(a,QS,L,R,RL,RY,rate,lock=not getattr(a,'slide',False))
+            QS,L,_=H.plant(a,QS,L,R,RL,RY,rate,lock=not getattr(a,'slide',False),seat=getattr(a,'seat',any('sit_' in g[1] and 'stand' not in g[1] and 'down' not in g[1] for g in a.play)))
             for k in range(1,len(fr)):s=(QS[k]*QS[k-1]).sum(-1)<0;QS[k][s]*=-1
         QS,L,R,RL,RY=QS[cut],L[cut],R[cut],RL[cut],np.unwrap(RY[:,0])[cut][:,None];fr=full
         act=bpy.data.actions.new(a.name);still=np.ptp(QS,axis=0).max(-1)<1e-4

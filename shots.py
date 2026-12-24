@@ -6,8 +6,8 @@ from sets import area,point
 from dance80 import arm,HIP,W_
 D_=math.radians;r360=math.tau
 B=lambda k:(k-1)*4                                    # beat number on which bar k starts
-CUT=[('feed',None),('knows',3),('walk',5),('dad',7),('snow',9),('santa',11),('coat',13),('tvs',15),('tvs2',16),('water',17),('phones',19),('apart',21),('window',23),('tube',25),('climb',26.5),('burst',29),('face',31),('down',32),('granny',33),('spread1',35),('spread2',35.375),('spread3',35.75),('spread4',36.25),('stomp',36.75),('dive',38.5),('ants',41),('flower',44),('dance',45),('waltz',49),('up',50),('desert',51),('coast',53),('harbour',54),('pole',56),('curtain',57),('curtain2',58),('sling',59),('gifts',61),('party',63),('teen',64),('typo',67),('typo2',67.8),('typo3',68.25),('ember',69),('warm',70),('chair',71),('hat',72),('sky',73),('sky2',74.25),('fz1',75),('fz2',75.5),('fz3',76),('fz4',76.5),('end',77)]
-END=3444
+CUT=[('feed',None),('knows',3),('walk',5),('dad',7),('snow',9),('santa',11),('coat',13),('tvs',15),('tvs2',16),('water',17),('phones',19),('apart',21),('window',23),('tube',25),('climb',26.5),('burst',29),('face',31),('down',32),('granny',33),('spread1',35),('spread2',35.375),('spread3',35.75),('spread4',36.25),('stomp',36.75),('dive',38.5),('ants',41),('flower',44),('dance',45),('waltz',49),('up',50),('desert',51),('coast',53),('harbour',54),('pole',56),('curtain',57),('curtain2',58),('sling',59),('gifts',61),('party',63),('teen',64),('typo',67),('typo2',67.75),('typo3',68.4),('ember',69),('warm',70),('chair',71),('hat',72),('sky',73),('sky2',74.25),('fz1',75),('fz2',75.75),('fz3',76.25),('fz4',77),('end',78)]
+END=3464
 RANGE={}
 for (n_,b_),(m_,c_) in zip(CUT,CUT[1:]+[('x',None)]):RANGE[n_]=(0 if b_ is None else int(round(bar(b_)*24)),END if c_ is None else int(round(bar(c_)*24)))
 SPAN.update(RANGE)
@@ -173,6 +173,17 @@ def snowcap(a,seed=1,sh=True):
         for k in 'LR':
             p=X.spot(a,k+' UpperArm');q=X.spot(a,k+' Clavicle')
             for i in range(3):X.ball(a,'shoulder%s%d'%(k,i),(p*(.88-.25*i)+q*(.12+.25*i))+np.array([0,r.uniform(-1,1),4.6+1.0*i]),3.9-.5*i,sn,k+' Clavicle',N=14,lump=.30,seed=seed+3+i,sq=(1.05,.95,.50))
+def crossed(d=0.,tight=0.,**k):
+    """arms folded, the way people do it: one hand tucked in, one on top"""
+    return dict(L=dict(at=('t',-.50+.02*tight,.36,-.36-.01*d),el=(.75,.35,-.9),fist=.35,roll=10,wrist=0),R=dict(at=('t',-.44,.47,-.27+.01*d),el=(.8,.45,-.8),fist=.22,roll=-10,wrist=0),**k)
+def texting(a,s_='R',screen=None,es=2.2,at=1.):
+    """a recorded person texting, and a phone that really lies in the hand and looks at the face"""
+    a.rig=getattr(a,'rig',None) or D.Rig(a);q,l,r,_,_=a.compute(at);W,Pp=a.rig.fk(q,V(l),Q(r));i=a.rig.i;h=i[s_+' Hand'];M0=a.arm.data.bones['Bip01 '+s_+' Hand'].matrix_local;c,ac,al,n=P.handframe(a,s_)
+    B_=(a.me.matrix_parent_inverse@a.me.matrix_basis);toarm=lambda v:(B_@V(tuple(v))-B_@V((0,0,0))).normalized()      # clothes space to armature space
+    R_=W[h]@M0.to_quaternion().inverted();ac,al,n=[R_@toarm(v) for v in(ac,al,n)]                                   # now in the room
+    eye=Pp[i['Head']]+V((0,-.09,.09));pc=Pp[h]+R_@((B_@V(tuple(c))-M0.to_translation())*.01);f=(eye-pc).normalized();up=(V((0,0,1))-f*f.z).normalized();sd=up.cross(f).normalized()
+    # the same three directions, seen from the hand
+    X3=Matrix((ac,al,n));T3=Matrix((X3@sd,X3@up,X3@f)).transposed();q_=T3.to_quaternion();off=X3@(up*4.2+f*.6)+V((0,1.2,1.6));return P.phone(a,s_,tuple(off),q_,screen,es)
 def onphone(a,k=0,both=True,at=(.03,.36,1.16)):
     """looks at a phone the way people do"""
     P.phone(a,'R',(0,1.5,2.6));h=a.leg/.895;at=(at[0],at[1],at[2]*h)
@@ -541,6 +552,8 @@ def sink(x,y,q=1.45):
     for o in list(bpy.data.objects):
         if o.name.startswith('snow_near'):
             n=len(o.data.vertices);P_=np.empty(n*3,np.float32);o.data.vertices.foreach_get('co',P_);P_=P_.reshape(-1,3);d=np.hypot(P_[:,0]-x,P_[:,1]-y);k=np.clip((q-d)/.12,0,1);P_[:,2]=P_[:,2]*(1-k)-.16*k;far=np.clip((d-q)/1.5,0,1);P_[:,2]=np.where(d>=q,P_[:,2]*far,P_[:,2]);o.data.vertices.foreach_set('co',P_.ravel());o.data.update()
+            for i,(a_,b_,st_,Z_,d_) in enumerate(H_.GROUND):
+                if Z_.size==n:H_.GROUND[i]=(a_,b_,st_,P_[:,2].reshape(Z_.shape).copy(),d_)
 def stomp(s):
     """the last flower"""
     t0=bar(36.75);tb=bar(37);t1=bar(38.5);slow=.17
@@ -1014,10 +1027,10 @@ def curtain2(s):
     s.hazeon=False;s.lamps=[];s.expo=1.35;s.warm=.03;s.light=(.35,.22,.10);s.snow=dict(n=4200,box=16.,ground=-50);s.cam=lambda t:(lambda u:dict(loc=V((-1.12+.10*u,-1.85+.75*ease(u),9.92))+shake(t,.003),at=(-1.0,.5,9.80+.045*u),lens=40+24*ease(u*1.05-.05),focus=(-1,mix(.40,.72,op(b_(t))),9.85),stop=2.2))((t-t0)/(t1-t0))
 def sling(s):
     """presents, by air"""
-    t0=bar(59);t1=bar(61);b_=lambda t:beat(t)-B(59);tr=t0+7.1*BEAT;s.clock=lambda t:t0+(t-t0)*.42 if t<tr else t0+(tr-t0)*.42+(t-tr)*.75
+    t0=bar(59);t1=bar(61);b_=lambda t:beat(t)-B(59);tr=t0+5.7*BEAT;s.clock=lambda t:t0+(t-t0)*.42 if t<tr else t0+(tr-t0)*.42+(t-tr)*.75
     Z.park(extra=False,back=True,moon=520);iron=bpy.data.materials['iron'];px=2.55;py=-1.9
     for sg in(-1,1):E.lamp(sg*px,py,3.7,60)
-    pull=lambda w:(lambda b:mix(.9,3.15,ease(b/6.6)))( (w-t0)/.42/BEAT );rel=t0+(tr-t0)*.42
+    pull=lambda w:(lambda b:mix(.9,3.15,ease(b/5.4)))( (w-t0)/.42/BEAT );rel=t0+(tr-t0)*.42
     rb=P.M('rubber',(.30,.025,.02),.5);bands=[P.mesh('band',[(0,0,0)]*(26*8),[(i*8+j,i*8+(j+1)%8,(i+1)*8+(j+1)%8,(i+1)*8+j) for i in range(25) for j in range(8)],rb) for _ in range(2)]
     def pouch(w):
         if w<rel:return py-pull(w)
@@ -1045,7 +1058,7 @@ def sling(s):
     for k in range(3):
         a=A.Actor(('mom','Female_Adult_04','Male_Adult_12')[k],((3.6,-4.1,0),(-3.7,-3.6,0),(4.1,-3.0,0))[k],D_((-80,70,-70)[k]),idle(('mom','x','x')[k],k),own=True);S.dress(a,('mom','x','x')[k],'w',k+4);D.Act(a,lambda t,k=k:(lambda f:dict(hips=(0,0,.05*math.sin(t*3+k)**2,0,0,-4*f),chest=(0,0,-6*f),head=(0,0,-16*f),L=arm('w',.12,.12,mix(-.2,.95,f),(.8,.1,-.4),1.),R=arm('w',.12,.12,mix(-.25,.95,f),(.8,.1,-.4),1.)))(ease((t-rel)/.35)));a.faces=lambda t:dict(open=.5,smile=.6,brow=.5,wide=.3,blink=.05,squint=0)
     s.sky=Sky([F.Shell(bar(59)-.4,'willow',(-66,250,128),'gold',seed=71,rise=0)],power=6e6,card=False);area((-2.8,1.0,2.7),(0,-4.4,1.0),200,(1,.68,.40),1.5);area((3.2,.4,3.2),(0,-4.6,1.1),70,(.5,.66,1.),2);s.light=(.12,.10,.09);s.expo=1.35
-    def cam(t):b=b_(t);w=s.clock(t);u=ease(b/7.);y=py-pull(min(w,rel));return dict(loc=V((.95-.80*u,y+mix(2.9,2.25,u),mix(1.42,1.30,u)))+shake(t,.004+.05*max(0,.12-abs(w-rel-.06))),at=(0,y-1.1,mix(1.06,1.10,u)+max(0,w-rel)*.9),lens=mix(30,27,u),focus=(0,y-.4,1.2),stop=2.4,roll=-1.5*u)
+    def cam(t):b=b_(t);w=s.clock(t);u=ease(b/5.8);y=py-pull(min(w,rel));return dict(loc=V((.95-.80*u,y+mix(2.9,2.25,u),mix(1.42,1.30,u)))+shake(t,.004+.05*max(0,.12-abs(w-rel-.06))),at=(0,y-1.1,mix(1.06,1.10,u)+max(0,w-rel)*.9),lens=mix(30,27,u),focus=(0,y-.4,1.2),stop=2.4,roll=-1.5*u)
     s.cam=cam
 def poly_points(P_,n,seed=1):
     """dots along lines"""
@@ -1127,10 +1140,10 @@ def mixarm(a,b,k):
     return a if k<.5 else b
 def typo(s):
     """the sky can't spell"""
-    sky_words(s,67,67.8)
+    sky_words(s,67,67.75)
 def typo3(s):
     """nobody say anything"""
-    sky_words(s,68.25,69)
+    sky_words(s,68.4,69)
 def letter_points(txt,n=70):
     from PIL import Image,ImageDraw
     f=P.font('ArchivoBlack-Regular',120);o=[];x=0;r=np.random.default_rng(3)
@@ -1311,7 +1324,7 @@ def feed_image(k,seen=None):
         if P.font('Poppins-Medium',23).getlength(w+' '+q)>262:lines.append(w);w=q
         else:w=(w+' '+q).strip()
     for ln in lines+[w]:ov.text((18,y),ln,font=P.font('Poppins-Medium',23),fill=(255,255,255,255));y+=30
-    ov.text((18,y+6),'\u266b  that same song',font=P.font('DMSans',18),fill=(230,230,230,255))
+    ov.ellipse((18,y+19,26,y+25),fill=(230,230,230,255));ov.line((25,y+22,25,y+8),fill=(230,230,230,255),width=2);ov.line((25,y+8,32,y+11),fill=(230,230,230,255),width=3);ov.text((40,y+6),'that same song',font=P.font('DMSans',18),fill=(230,230,230,255))
     for i,(t_,n) in enumerate((('\u2665','1.%dM'%r.randint(1,9)),('\u25cf\u25cf\u25cf','%dK'%r.randint(20,99)),('\u2794','%dK'%r.randint(10,90)))):
         yy=H-430+i*78;ov.ellipse((W-60,yy,W-14,yy+46),fill=(255,255,255,45))
         if i==0:ov.polygon([(W-37,yy+35),(W-51,yy+20),(W-49,yy+13),(W-43,yy+11),(W-37,yy+16),(W-31,yy+11),(W-25,yy+13),(W-23,yy+20)],fill=(255,60,90,255))
@@ -1379,3 +1392,4 @@ def end(s):
         return np.clip(o,0,255).astype(np.uint8)
     s.flat=flat;s.cam=lambda t:(lambda u:dict(loc=V((fx-.05+.03*u,fy-.40+.03*u,.42-.02*u))+shake(t,.0006),at=(fx+.005,fy+.0,.034),lens=58,focus=.56,stop=6.))(min(1,(t-t0)/2.))
     s.black=lambda f:bk(f/24)>=1.
+exec(compile(open(P.HERE+'takes.py').read(),P.HERE+'takes.py','exec'))
