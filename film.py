@@ -17,6 +17,7 @@ def spline(keys,t):
     if t<=K[0]:return P[0]
     if t>=K[-1]:return P[-1]
     i=max(j for j in range(n) if K[j]<=t);h=K[i+1]-K[i];u=(t-K[i])/h;m=lambda j:np.zeros_like(P[0]) if j in(0,n-1) else (P[j+1]-P[j-1])/(K[j+1]-K[j-1]);a,b=m(i)*h,m(i+1)*h;return (2*u**3-3*u*u+1)*P[i]+(u**3-2*u*u+u)*a+(-2*u**3+3*u*u)*P[i+1]+(u**3-u*u)*b
+PROF=[]
 class Sky:
     """the fireworks: the light they give, what the water sees of them, and what we see"""
     def __init__(s,shells,centre=(0,225,120),half=150.,power=4.2e6,card=True,lights=3,frm=None,gain=3.0,cardgain=14.):
@@ -45,7 +46,7 @@ class Sky:
             K=384;h=s.h;cx,cy,cz=s.c;Pc=np.array([[1/h,0,0,-cx/h],[0,0,1/h,-cz/h],[0,0,0,0],[0,0,0,1.]]);g=s.segs(w,1/48,seed);im=F.paint(g,Pc,K,K,None,1.,K/(2*h),0) if g else np.zeros((K,K,3),np.float32);im=T.cv2.GaussianBlur(im,(0,0),.9);s.im.set(im)
 class Shot:
     def __init__(s,**k):
-        s.cam=None;s.clock=lambda t:t;s.sky=None;s.every=[];s.snow=dict(n=5200,box=34.);s.light=(.05,.06,.09);s.lamps=[(x,2.6,3.7) for x in(-15,-5.4,5.8,15.5)];s.expo=1.25;s.warm=.02;s.sat=1.12;s.power=1.24;s.vig=.30;s.grain=.014;s.glare=.11;s.haze=(.018,.013,.012);s.hazeon=True;s.after=None;s.mid=None;s.smoke=None;s.spp=None;s.blur=.5;s.flat=None;s.air=.0009;s.__dict__.update(k)
+        s.cam=None;s.clock=lambda t:t;s.sky=None;s.every=[];s.snow=dict(n=5200,box=34.);s.light=(.05,.06,.09);s.lamps=[(x,2.6,3.7) for x in(-15,-5.4,5.8,15.5)];s.expo=1.25;s.warm=.02;s.sat=1.12;s.power=1.24;s.vig=.30;s.grain=.014;s.glare=.11;s.haze=(.018,.013,.012);s.hazeon=True;s.after=None;s.mid=None;s.smoke=None;s.spp=None;s.blur=.36;s.flat=None;s.air=.0009;s.__dict__.update(k)
 def curves(act,path,vals,fr,grp,keep=None):
     for i in range(vals.shape[1]):
         c=act.fcurves.new(path,index=i,action_group=grp) if vals.shape[1]>1 else act.fcurves.new(path,action_group=grp);c.keyframe_points.add(len(fr));co=np.empty(len(fr)*2,np.float32);co[0::2]=fr;co[1::2]=vals[:,i];c.keyframe_points.foreach_set('co',co);c.keyframe_points.foreach_set('interpolation',[1]*len(fr));c.update()
@@ -93,7 +94,7 @@ def moving(o,f0,f1,fn,clock=lambda t:t):
 def fresh():
     bpy.ops.wm.read_factory_settings(use_empty=True);A.reset();E._tubes.clear();X._w.clear();bpy.context.scene.render.fps=int(FPS)
 def render(name,make,f0,f1,out,W=1280,H=720,spp=24,step=1,log=True,frames=None):
-    os.makedirs(out,exist_ok=True);t0=time.time();fresh();sh=Shot();sh.f0,sh.f1=f0,f1;sh.name=name;make(sh);E.flush_tubes();sc=S.setup(W,H,sh.spp or spp,int(FPS));bpy.app.handlers.frame_change_pre.clear();cam=S.camera((0,0,0),(0,1,0),35,10,2.8);bake(sh,f0,f1);bake_camera(sh,cam,f0,f1)
+    os.makedirs(out,exist_ok=True);t0=time.time();fresh();sh=Shot();sh.f0,sh.f1=f0,f1;sh.name=name;make(sh);E.flush_tubes();RS=float(os.environ.get('BASE','1'));w3,h3=int(round(W*RS/2))*2,int(round(H*RS/2))*2;sc=S.setup(w3,h3,sh.spp or spp,int(FPS));bpy.app.handlers.frame_change_pre.clear();sc.cycles.transparent_max_bounces=getattr(sh,'bounce',8);cam=S.camera((0,0,0),(0,1,0),35,10,2.8);bake(sh,f0,f1);bake_camera(sh,cam,f0,f1)
     for m in sh.every:
         if isinstance(m,tuple):moving(m[0],f0,f1,m[1],sh.clock)
     sc.render.use_motion_blur=bool(sh.blur);sc.render.motion_blur_shutter=sh.blur or .5;tmp=out+'/tmp%d_'%os.getpid();sc.render.filepath=tmp+'a.exr';zn=sc.node_tree.nodes['Z'];zn.base_path=out;zn.file_slots[0].path='tmp%d_z'%os.getpid();tb=time.time()-t0;tr=0
@@ -106,9 +107,12 @@ def render(name,make,f0,f1,out,W=1280,H=720,spp=24,step=1,log=True,frames=None):
         for m in sh.every:
             if callable(m):m(w,t)
         t1=time.time();sc.frame_set(f);bpy.ops.render.render(write_still=True);tr+=time.time()-t1;zp=out+'/tmp%d_z%04d.exr'%(os.getpid(),f);im=T.exr(tmp+'a.exr');z=T.exr(zp);z=z[...,0].copy(order='C') if z.ndim==3 else z;os.remove(zp)
-        T.save(out+'/%05d.jpg'%f,finish(sh,im,z,f,t,w,dt,cam,W,H),95)
+        if (w3,h3)!=(W,H):
+            # people and places are drawn a little smaller and enlarged; sparks, snow and words are drawn at full size
+            im=np.maximum(T.cv2.resize(im,(W,H),interpolation=T.cv2.INTER_LANCZOS4),0);lo_=T.cv2.GaussianBlur(im,(0,0),1.1);im=np.maximum(im+.45*np.clip(im-lo_,-.25*lo_-.01,.25*lo_+.01),0).astype(np.float32).copy(order='C');z=T.cv2.resize(z,(W,H),interpolation=T.cv2.INTER_NEAREST).copy(order='C')
+        t2=time.time();T.save(out+'/%05d.jpg'%f,finish(sh,im,z,f,t,w,dt,cam,W,H),95);tp=time.time()-t2;PROF.append((t2-t1,tp))
         if log:print('%s frame %d  %.1f s'%(name,f,time.time()-t1),flush=True)
-    os.path.exists(tmp+'a.exr') and os.remove(tmp+'a.exr');n=len(frames);print('%s: built in %.0f s, %.1f s a frame'%(name,tb,tr/max(n,1)),flush=True)
+    os.path.exists(tmp+'a.exr') and os.remove(tmp+'a.exr');n=len(frames);print('%s: built in %.0f s, %.1f s a frame, finishing %.1f s'%(name,tb,tr/max(n,1),sum(p[1] for p in PROF[-n:])/max(n,1)),flush=True)
 def finish(sh,im,z,f,t,w,dt,cam,W,H):
     M=S.matrix(cam,W,H);ln,fo,lo=sh.L[f];ppm=W*ln/36;rng=f
     if sh.hazeon:far=np.clip((z-200)/1500,0,1)[...,None];im=im*(1-far*.4)+np.array(sh.haze,np.float32)*far

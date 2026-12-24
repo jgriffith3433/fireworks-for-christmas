@@ -1,6 +1,6 @@
 # plan.py : cuts the work into parts that should all take equally long
 import json,os
-J=json.load(open('job.json'));C=json.load(open('cost.json')) if os.path.exists('cost.json') else {};n=J['parts'];ev=J.get('every',1);q=J['size'][0]*J['size'][1]*(J['spp']+4)/(960*540*16)
+J=json.load(open('job.json'));C=json.load(open('cost.json')) if os.path.exists('cost.json') else {};n=J['parts'];ev=J.get('every',1);q=J['size'][0]*J['size'][1]*J.get('base',1)**2*(J['spp']+4)/(960*540*16)
 # seconds a frame of each shot takes, and what it costs to set it up
 W=[];
 for name,a,b in J['shots']:

@@ -9,6 +9,11 @@ if J.get('sheet',1) and F:
     n=J.get('sheet_n',48);k=sorted(set(np.linspace(0,len(F)-1,min(n,len(F))).astype(int)));I=[]
     for i in k:im=cv2.resize(cv2.imread(F[i]),(384,216),interpolation=cv2.INTER_AREA);cv2.putText(im,'%d  %.2fs'%(N[i],N[i]/24),(6,14),0,.42,(255,255,255),1,cv2.LINE_AA);I.append(im)
     I+=[np.zeros_like(I[0])]*((-len(I))%6);cv2.imwrite('out/sheet.jpg',np.vstack([np.hstack(I[i:i+6]) for i in range(0,len(I),6)]),[cv2.IMWRITE_JPEG_QUALITY,85])
+# stills: every frame of the job comes back as a picture, no video
+if J.get('stills'):
+    os.makedirs('out/stills',exist_ok=True)
+    for f in F:cv2.imwrite('out/stills/'+os.path.basename(f),cv2.imread(f),[cv2.IMWRITE_JPEG_QUALITY,90])
+    raise SystemExit
 # runs of frames that belong together become one video each
 runs=[]
 for f,n in zip(F,N):

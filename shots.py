@@ -568,20 +568,25 @@ def flake(seed,name='flake'):
     """one snowflake, big enough to walk around in"""
     k=bpy.data.meshes.get('%s%d'%(name,seed))
     if k:return k
-    r=random.Random(seed);keep=dict(E._tubes);E._tubes.clear();m=ice();n=r.randint(4,6);br=[(.22+.70*i/n+.04*r.random(),(.34*(1-i/n)+.10)*(.7+.6*r.random())) for i in range(n)]
+    r=random.Random(seed);keep=dict(E._tubes);E._tubes.clear();m=frost();n=r.randint(4,6);br=[(.22+.70*i/n+.04*r.random(),(.34*(1-i/n)+.10)*(.7+.6*r.random())) for i in range(n)]
     for q in range(6):
         a=q*math.pi/3;c,s_=math.cos(a),math.sin(a);E.tube([(0,0,0),(c*.98,s_*.98,0)],.020,m,6);
         for d,L in br:
             for sg in(-1,1):e=a+sg*math.pi/3;E.tube([(c*d,s_*d,0),(c*d+L*math.cos(e),s_*d+L*math.sin(e),0)],.013,m,6)
         E.ball((c*.98,s_*.98,0),.045,m,6)
     v,f=E._tubes[m.name];E._tubes.clear();E._tubes.update(keep);me=bpy.data.meshes.new('%s%d'%(name,seed));me.from_pydata([tuple(p) for p in v],[],[tuple(q) for q in f]);me.materials.append(m);return me
+def frost():
+    """ice for the snowflakes: bright edges, and nothing to see through, which is quicker"""
+    m=bpy.data.materials.get('frost')
+    if m:return m
+    g=E.G('frost');b=g.n('BsdfPrincipled');lw=g.n('LayerWeight',i_Blend=.35);c=g.mix(lw.outputs['Facing'],(.16,.30,.52,1),(.75,.88,1.,1));g.set(b.inputs['Base Color'],c);b.inputs['Roughness'].default_value=.16;b.inputs['Specular IOR Level'].default_value=.9;g.set(b.inputs['Emission Color'],c);b.inputs['Emission Strength'].default_value=.035;g.m.cycles.emission_sampling='NONE';return g.surf(b.outputs[0])
 def ice():
     m=bpy.data.materials.get('ice')
     if m:return m
     g=E.G('ice');t=g.n('BsdfTransparent');t.inputs[0].default_value=(.72,.86,.98,1);b=g.n('BsdfPrincipled');b.inputs['Base Color'].default_value=(.55,.75,.95,1);b.inputs['Roughness'].default_value=.12;b.inputs['Specular IOR Level'].default_value=.9;f=g.n('LayerWeight',i_Blend=.42);x=g.n('MixShader');g.set(x.inputs[0],g.rng(f.outputs['Facing'],0,1,.22,.95));g.t.links.new(t.outputs[0],x.inputs[1]);g.t.links.new(b.outputs[0],x.inputs[2]);return g.surf(x.outputs[0])
 def dive(s):
     """down into the boot print: snowflakes become chandeliers, then cathedrals"""
-    t0=bar(38.5);t1=bar(41);E.world((.055,.085,.16),(.006,.008,.02),(.012,.020,.045),clouds=.3);r=random.Random(3);dep=lambda u:26*ease(u*.98+.0)*.55+30*u**2.4*.98
+    s.bounce=4;t0=bar(38.5);t1=bar(41);E.world((.030,.055,.12),(.004,.006,.016),(.008,.016,.040),clouds=.3);r=random.Random(3);dep=lambda u:26*ease(u*.98+.0)*.55+30*u**2.4*.98
     fl=[]
     for i in range(150):
         z=-r.random()**.9*62+1;a=r.random()*r360;q=r.uniform(1.2,7.5) if z<-3 else r.uniform(1.6,7.5);R=r.uniform(.5,1.5)*(1+(-z)/30);o=E.link(bpy.data.objects.new('fl',flake(r.randrange(7))));o.scale=(R,)*3;fl.append((o,(q*math.cos(a),q*math.sin(a),z),r.random()*6,r.uniform(.2,.6),(r.uniform(-1,1),r.uniform(-1,1))))
@@ -592,9 +597,9 @@ def dive(s):
             a=(i+.5*lay)/n*r360+r.uniform(-.06,.06);q=(9.2+2.6*lay)*(1+r.uniform(-.06,.10));w_=r.uniform(.55,1.25);h=r.uniform(46,70);v,f=P.cyl(w_,w_*r.uniform(.5,.9),0,h,6);o=P.mesh('pillar',v,f,m,smooth=False);o.location=(q*math.cos(a),q*math.sin(a),-66+r.uniform(-4,6));o.rotation_euler=(r.uniform(-.10,.10),r.uniform(-.10,.10),r.random()*3)
     for z,e,c in((8,900,(.42,.62,1.)),(-16,700,(.50,.62,1.)),(-34,800,(.95,.62,.50)),(-50,2600,(1,.60,.22)),(-62,5200,(1,.52,.16))):point((r.uniform(-2,2),r.uniform(-2,2),z),e,c,1.2,'cave',True)
     gl=P.lathe([(.001,0),(8.,0)],P.M('deep',(0,0,0),.9,emit=(1.,.42,.10),es=1.3),(0,0,-70),40,cap=False)
-    s.snow=None;s.hazeon=False;s.lamps=[];s.expo=lambda t:1.1+.5*((t-t0)/(t1-t0))**3;s.glare=.16
+    s.snow=None;s.hazeon=False;s.lamps=[];s.expo=1.55;s.glare=.16
     def fog(sh,im,z,M,ppm,t,w):
-        u=(t-t0)/(t1-t0);f=np.clip(1-np.exp(-T.cv2.GaussianBlur(np.minimum(z,90.).astype(np.float32),(0,0),im.shape[0]/170)/34.),0,1)[...,None];c=np.array([.020,.045,.12])*(1-ease(u*1.05))+np.array([.40,.17,.045])*ease(u*1.05);im=im*(1-f*.75)+c*f;rr=np.random.default_rng(6);n=420;p=np.stack([rr.uniform(-6,6,n),rr.uniform(-6,6,n),rr.uniform(-64,2,n)],1);p[:,0]+=.3*np.sin(w*1.3+p[:,2]);tw=.35+.65*np.sin(w*5+rr.random(n)*6)**2;k=np.clip((-p[:,2]-14)/30,0,1)[:,None];cc=(np.array([[.6,.8,1.]])*(1-k)+np.array([[1.,.62,.25]])*k)*tw[:,None]*1.4;return im+F.paint([(p,p+np.array([[0,0,.03]]),np.full(n,.016),cc)],M,im.shape[1],im.shape[0],z,1.,ppm,0)
+        u=(t-t0)/(t1-t0);H,W=im.shape[:2];f=np.clip(1-np.exp(-T.cv2.GaussianBlur(np.minimum(z,90.).astype(np.float32),(0,0),H/150)/30.),0,1)[...,None];c2,d2=F.project(M,np.array([[0.,0.,-68.]]),W,H);yy,xx=np.mgrid[0:H,0:W].astype(np.float32);r_=np.sqrt((xx-c2[0,0])**2+(yy-c2[0,1])**2)/H;k=ease(u*1.1);gl=(np.exp(-r_/(.10+.55*k))*(.08+.62*k*k))[...,None]*np.array([1.,.42,.10],np.float32);c=np.array([.004,.012,.040],np.float32)*(1-k)+np.array([.030,.011,.005],np.float32)*k;im=im*(1-f*.70)+(c+gl*.55)*f+gl*.10;rr=np.random.default_rng(6);n=420;p=np.stack([rr.uniform(-6,6,n),rr.uniform(-6,6,n),rr.uniform(-64,2,n)],1);p[:,0]+=.3*np.sin(w*1.3+p[:,2]);tw=.35+.65*np.sin(w*5+rr.random(n)*6)**2;k=np.clip((-p[:,2]-14)/30,0,1)[:,None];cc=(np.array([[.6,.8,1.]])*(1-k)+np.array([[1.,.62,.25]])*k)*tw[:,None]*2.2;return im+F.paint([(p,p+np.array([[0,0,.03]]),np.full(n,.016),cc)],M,im.shape[1],im.shape[0],z,1.,ppm,0)
     s.mid=fog
     def cam(t):u=(t-t0)/(t1-t0);z=2.5-dep(u);tw=.9*ease(u)+.25*math.sin(u*3);p=V((1.1*math.sin(u*4.2),1.0*math.cos(u*3.4)-1.,z));return dict(loc=p,rot=Q((0,0,1),tw)@Q((1,0,0),.10*math.sin(u*5)),lens=20,focus=7,stop=5.6)
     s.cam=cam
@@ -707,7 +712,7 @@ def headtop(a,t,up=.20):
 R2=[(-99,'fists'),(B(45),'step'),(B(46),'fever'),(B(47),'running'),(B(48),'jump')]
 def dance(s):
     """everybody. We chase the hat"""
-    S.park();t0=bar(45);t1=bar(49);b_=lambda t:beat(t)-B(45)
+    s.blur=.24;S.park();t0=bar(45);t1=bar(49);b_=lambda t:beat(t)-B(45)
     M_=[('cop',-4.7,-2.3,-6,''),('granny',-3.2,-2.85,4,'n'),('dad',-1.75,-2.0,-6,'d'),('boy',.75,-2.45,6,'h'),('mom',2.05,-3.0,-4,'w'),('driver',3.45,-2.15,8,'h'),('works1',4.85,-2.9,-4,''),('nurse',6.2,-2.0,10,'hs')]
     L=M_+[('he',-5.7,-.7,-14,'w'),('she',-4.0,-.6,10,'w'),('Male_Adult_10',-2.5,-.45,-8,''),('Female_Adult_12',-1.0,-.35,6,'hs'),('Male_Adult_17',.2,-.75,-4,'h'),('Female_Adult_04',1.5,-.5,8,'w'),('works2',2.8,-.55,-8,''),('Female_Adult_17',4.2,-.6,12,'w'),('Male_Adult_06',5.6,-.45,4,''),('Male_Adult_12',7.1,-.5,18,'w'),('Female_Adult_08',-3.2,1.0,-6,'w'),('Male_Adult_04',-1.7,1.2,6,'hs'),('Female_Adult_05',-.3,1.1,0,'w'),('Male_Adult_08',1.0,1.2,-6,'w'),('Female_Adult_14',2.3,1.1,6,'w'),('Male_Adult_02',3.6,1.2,-4,'w'),('Business_Male_07',4.9,1.0,8,'')]
     o={}
@@ -1021,25 +1026,25 @@ def sling(s):
         for bd,sg in zip(bands,(-1,1)):
             Vs=[]
             for i in range(26):
-                u=i/25;x=sg*(px*(1-u)+.34*u);yy=py*(1-u)+y*u;z=1.30-.10*math.sin(u*math.pi)*(1 if w<rel else math.cos((w-rel)*40)*2.);th=.030-.012*min(1,abs(y-py)/3.2)
+                u=i/25;x=sg*(px*(1-u)+.34*u);yy=py*(1-u)+y*u;z=1.30-.38*u*(1 if w<rel else .3)-.08*math.sin(u*math.pi)*(1 if w<rel else math.cos((w-rel)*40)*2.);th=.030-.012*min(1,abs(y-py)/3.2)
                 for j in range(8):a=j/8*r360;Vs.append((x+th*.6*math.cos(a),yy+0*u,z+th*1.5*math.sin(a)))
             bd.data.vertices.foreach_set('co',np.array(Vs,np.float32).ravel());bd.data.update()
-    s.every.append(stretch);pc=P.mesh('pouch',[(x*.38,.30*(1-abs(x)**2)*-1.*0-.16*(1-x*x)-.02,z*.34) for z in(-1,0,1) for x in(-1,-.5,0,.5,1)],[(i*5+j,i*5+j+1,(i+1)*5+j+1,(i+1)*5+j) for i in range(2) for j in range(4)],P.M('leather',(.12,.05,.025),.6),solid=.012);s.every.append((pc,lambda w:((0,pouch(w),1.28),(0,0,0),1.)))
-    GF=[((-.16,.10,1.16),(.30,.26,.24),(.30,.02,.02),(.75,.5,.12)),((.17,.12,1.14),(.28,.24,.20),(.02,.12,.05),(.8,.8,.8)),((0,.05,1.38),(.26,.24,.20),(.03,.08,.30),(.8,.75,.7)),((-.02,.32,1.16),(.24,.24,.24),(.55,.36,.04),(.4,.02,.02)),((.12,.30,1.36),(.20,.18,.16),(.45,.05,.22),(.8,.8,.8))];VL=[(-1.3,9.0,5.4),(1.5,9.6,5.0),(.1,10.,6.6),(-.5,8.8,4.4),(.75,9.3,6.0)]
+    s.every.append(stretch);pc=P.mesh('pouch',[(x*.38,.30*(1-abs(x)**2)*-1.*0-.16*(1-x*x)-.02,z*.24) for z in(-1,0,1) for x in(-1,-.5,0,.5,1)],[(i*5+j,i*5+j+1,(i+1)*5+j+1,(i+1)*5+j) for i in range(2) for j in range(4)],P.M('leather',(.12,.05,.025),.6),solid=.012);s.every.append((pc,lambda w:((0,pouch(w),.90),(0,0,0),1.)))
+    GF=[((-.16,.10,.80),(.30,.26,.24),(.30,.02,.02),(.75,.5,.12)),((.17,.12,.78),(.28,.24,.20),(.02,.12,.05),(.8,.8,.8)),((0,.05,1.02),(.26,.24,.20),(.03,.08,.30),(.8,.75,.7)),((-.02,.32,.80),(.24,.24,.24),(.55,.36,.04),(.4,.02,.02)),((.12,.30,1.00),(.20,.18,.16),(.45,.05,.22),(.8,.8,.8))];VL=[(-1.3,9.0,5.4),(1.5,9.6,5.0),(.1,10.,6.6),(-.5,8.8,4.4),(.75,9.3,6.0)]
     for i,((p,q,c,r_),v) in enumerate(zip(GF,VL)):
         o=P.present((0,0,0),q,c,r_);s.every.append((o,lambda w,p=p,v=v,i=i:((p[0],pouch(w)+p[1],p[2]),(.1*i,.05*i,.2*i),1.) if w<rel+.075 else (lambda u:((p[0]+v[0]*u,py+.5+p[1]+v[1]*u,p[2]+v[2]*u-4.9*u*u*.55),(2.2*u*(i-2),3.*u,.2*i+2.5*u),1.))(w-rel-.075)))
-    TM=[('Fire_Male_06',-.42,.62,0),('Fire_Male_01',.45,.70,0),('boy',.02,1.20,1),('driver',-.72,1.42,0),('works1',.80,1.52,0),('girl',-.12,1.95,1),('dad',.42,2.25,0),('cop',-.55,2.35,0)];y1=lambda w:pouch(min(w,rel))
+    TM=[('Fire_Male_06',-.50,.62,0),('Fire_Male_01',.55,.66,0),('boy',.03,.98,1),('driver',-.82,1.25,0),('works1',.92,1.30,0),('girl',-.22,1.55,1),('dad',.34,1.75,0),('cop',-.62,2.0,0)];y1=lambda w:pouch(min(w,rel))
     for k,(w_,x,dy,kid) in enumerate(TM):
         a=A.Actor(w_,(0,0,0),0,idle(w_,k),k*2.,own=True);S.dress(a,w_,{'dad':'d','boy':'h','driver':'h'}.get(w_,''),k);h=a.leg/.895;fall=lambda w:ease((w-rel-.03)/.30)
         a.path=lambda t,x=x,dy=dy,k=k:((x,y1(t)-dy-.75*ease((t-rel)/.5),0),D_(180+(6 if x<0 else -6)))
         def act(t,k=k,h=h,kid=kid,dy=dy):
-            f=fall(t);j=.5+.5*math.sin(t*7+k*1.3);st=math.sin((t-t0)*8.5+k*2);g=(1-f);rch=.52 if k<2 else .56;return dict(hips=(.02*st,-.16*g-.30*f,.16*g+.36*f,0,2*st,-24*g-8*f),chest=(4*st,0,10*g-14*f),head=(5*st,0,8*g-10*f),L=dict(at=('r',(.10-.0*k)*g+.62*f,rch*g+.10*f,(1.16-.10*kid)*h*g+(1.25*h)*f),el=(1,-.3,-.4),fist=.95*g),R=dict(at=('r',(.10)*g+.62*f,rch*g+.10*f,(1.12-.10*kid)*h*g+(1.25*h)*f),el=(1,-.3,-.4),fist=.95*g),fL=(.16,.26+.05*st+.22*f,.02*max(0,st)*g+.30*f,8,-16),fR=(-.16,.02-.05*st+.28*f,.02*max(0,-st)*g+.22*f,-8,-10))
+            f=fall(t);j=.5+.5*math.sin(t*7+k*1.3);st=math.sin((t-t0)*8.5+k*2);g=(1-f);rch=.52 if k<2 else .56;return dict(hips=(.02*st,-.16*g-.30*f,.16*g+.36*f,0,2*st,-24*g-8*f),chest=(4*st,0,10*g-14*f),head=(5*st,0,8*g-10*f),L=dict(at=('r',(.10-.0*k)*g+.62*f,rch*g+.10*f,(.96-.06*kid)*h*g+(1.25*h)*f),el=(1,-.3,-.4),fist=.95*g),R=dict(at=('r',(.10)*g+.62*f,rch*g+.10*f,(.90-.06*kid)*h*g+(1.25*h)*f),el=(1,-.3,-.4),fist=.95*g),fL=(.16,.26+.05*st+.22*f,.02*max(0,st)*g+.30*f,8,-16),fR=(-.16,.02-.05*st+.28*f,.02*max(0,-st)*g+.22*f,-8,-10))
         D.Act(a,act);a.faces=lambda t,k=k:(lambda f:dict(angry=.5*(1-f),frown=.4*(1-f),squint=.6*(1-f),open=.25+.6*f,wide=.7*f,brow=.8*f,blink=.12*(1-f),smile=.3+.4*f))(ease((t-rel)/.12))
     # a rope of helping hands between them
     for k in range(3):
         a=A.Actor(('mom','Female_Adult_04','Male_Adult_12')[k],((3.6,-4.1,0),(-3.7,-3.6,0),(4.1,-3.0,0))[k],D_((-80,70,-70)[k]),idle(('mom','x','x')[k],k),own=True);S.dress(a,('mom','x','x')[k],'w',k+4);D.Act(a,lambda t,k=k:(lambda f:dict(hips=(0,0,.05*math.sin(t*3+k)**2,0,0,-4*f),chest=(0,0,-6*f),head=(0,0,-16*f),L=arm('w',.12,.12,mix(-.2,.95,f),(.8,.1,-.4),1.),R=arm('w',.12,.12,mix(-.25,.95,f),(.8,.1,-.4),1.)))(ease((t-rel)/.35)));a.faces=lambda t:dict(open=.5,smile=.6,brow=.5,wide=.3,blink=.05,squint=0)
     s.sky=Sky([F.Shell(bar(59)-.4,'willow',(-66,250,128),'gold',seed=71,rise=0)],power=6e6,card=False);area((-2.8,1.0,2.7),(0,-4.4,1.0),200,(1,.68,.40),1.5);area((3.2,.4,3.2),(0,-4.6,1.1),70,(.5,.66,1.),2);s.light=(.12,.10,.09);s.expo=1.35
-    def cam(t):b=b_(t);w=s.clock(t);u=ease(b/7.);y=py-pull(min(w,rel));return dict(loc=V((.95-.80*u,y+mix(2.9,2.25,u),mix(.92,.74,u)))+shake(t,.004+.05*max(0,.12-abs(w-rel-.06))),at=(0,y-1.3,mix(1.08,1.16,u)+max(0,w-rel)*.9),lens=mix(30,27,u),focus=(0,y-.4,1.2),stop=2.4,roll=-1.5*u)
+    def cam(t):b=b_(t);w=s.clock(t);u=ease(b/7.);y=py-pull(min(w,rel));return dict(loc=V((.95-.80*u,y+mix(2.9,2.25,u),mix(1.42,1.30,u)))+shake(t,.004+.05*max(0,.12-abs(w-rel-.06))),at=(0,y-1.1,mix(1.06,1.10,u)+max(0,w-rel)*.9),lens=mix(30,27,u),focus=(0,y-.4,1.2),stop=2.4,roll=-1.5*u)
     s.cam=cam
 def poly_points(P_,n,seed=1):
     """dots along lines"""
