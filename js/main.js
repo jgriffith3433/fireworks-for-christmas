@@ -14,10 +14,12 @@ function pace(ms){if(ms>250)return;avg+=(ms-avg)*.06;if(avg>24){if(++slow>40){SC
 
 const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');let hideAt=0,poster=1;
 function ready(){const at=+(new URLSearchParams(location.search).get('t')||0);clock=at;audioEl=new Audio();audioEl.preload='auto';audioEl.playsInline=true;fit();
-  fetch(SONG+VER).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{if(!/html/.test(b.type))useSong(b);else throw 0}).catch(()=>{$('pickL').hidden=false;$('note').textContent='The song is not on this page yet, so pick the file to hear it. Or just press play.'});
+  fetch(SONG+VER).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{if(!/html/.test(b.type))useSong(b);else throw 0}).catch(()=>shelf('readonly',s=>s.get('mine')).then(b=>{if(!b)throw 0;useSong(b);$('note').textContent='Your song is loaded.'}).catch(()=>{$('pickL').hidden=false;$('note').textContent='Pick your song file once and this device remembers it.'}));
   $('go').disabled=false;$('go').textContent='Play';frame(performance.now())}
 function useSong(b){audioEl.src=URL.createObjectURL(b);silent=0;$('pickL').hidden=true;$('note').textContent='Best with sound on.'}
-$('pick').onchange=e=>{const f=e.target.files[0];if(f){useSong(f);$('note').textContent=f.name+' is ready.'}};
+/* the file somebody picks stays on their own device, and is remembered there */
+const shelf=(mode,f)=>new Promise((ok,no)=>{const r=indexedDB.open('fireworks',1);r.onupgradeneeded=()=>r.result.createObjectStore('song');r.onerror=no;r.onsuccess=()=>{const q=f(r.result.transaction('song',mode).objectStore('song'));q.onsuccess=()=>ok(q.result);q.onerror=no}});
+$('pick').onchange=e=>{const f=e.target.files[0];if(f){useSong(f);$('note').textContent=f.name+' is ready, and stays on this device.';$('pickL').hidden=false;$('pickL').firstChild.textContent='Use another file';f.arrayBuffer().then(b=>shelf('readwrite',s=>s.put(new Blob([b],{type:'audio/mpeg'}),'mine'))).catch(()=>{})}};
 async function play(){if(clock>=LENGTH-.2)clock=0;poster=0;$('top').className='off';makeSound();if(AC&&AC.state!='running')AC.resume();if(!silent){try{const s=songAt(clock);if(s>=0){if(Math.abs(audioEl.currentTime-s)>.05)audioEl.currentTime=s;await audioEl.play()}}catch(e){silent=1;console.warn(e)}}playing=1;lastNow=performance.now();cueI=CUES.findIndex(c=>c[0]>=clock);ui();try{await(navigator.wakeLock&&navigator.wakeLock.request('screen'))}catch(e){}}
 /* after the song has ended there is a moment of quiet, and then it starts again */
 const songAt=T=>T<ENDT?T:T>=AGAIN?T-AGAIN:-1;
